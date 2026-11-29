@@ -162,6 +162,11 @@ main{padding-top:14px}
 <h3 class="imph">Draf tersimpan</h3>
 <div class="sub">Periode berjalan (Sheet1) tidak berubah sampai kamu menekan Aktifkan.</div>
 <div id="impDrafs"></div><div class="impmsg" id="impMsg2"></div>
+<h3 class="imph">Buat jadwal otomatis (draf)</h3>
+<div class="sub">Membuat draf periode berikutnya dari pola periode yang berjalan: kebutuhan tiap shift mengikuti periode lalu, PKL Jumat–Minggu shift tetap maks 12 hari per bulan, PPM maks 15 hari per bulan, magang harus ada pendamping, malam tidak langsung pagi, dan request staff dipakai. Hasilnya hanya draf: periode berjalan tidak berubah sampai kamu klik Aktifkan.</div>
+<div class="rqform"><label>Jumlah Off kontrak &amp; magang per periode<select id="autoOff"><option value="5">5 hari</option><option value="4">4 hari</option></select></label></div>
+<div class="impbtns"><button class="install" id="autoStaf">Periksa daftar staf</button><button class="install" id="autoGo">Buat jadwal otomatis</button></div>
+<div class="impmsg" id="impMsg4" style="white-space:pre-wrap"></div>
 <h3 class="imph">Jadwal request staff</h3>
 <div class="sub">Isi PIN di atas, pilih tanggal dibuka dan ditutup, lalu klik "Aktifkan request". Tab Request selalu terlihat, tapi form terkunci sampai tanggal buka tiba dan setelah tanggal tutup lewat.</div>
 <div class="sub" id="rqWin">Memuat status…</div>
@@ -337,4 +342,16 @@ el('ppmBody').innerHTML='<div class="scroll"><table class="ppmt"><thead><tr>'+h1
 el('ppmPrev').onclick=()=>ppmShift(-1);el('ppmNext').onclick=()=>ppmShift(1);
 el('ppmTulis').onclick=async()=>{const pin=prompt('PIN admin untuk memperbarui tab Rekap PPM di spreadsheet:');if(!pin)return;ppmInit();const m=el('ppmMsg');m.className='impmsg';m.textContent='Menulis…';
 try{const j=await impPost({action:'tulisRekapPPM',pin,tahun:ppmY,bulan:ppmM});m.textContent=j.msg||'';m.className='impmsg '+(j.ok?'okk':'err')}catch(e){m.textContent='Gagal terhubung: '+e.message;m.className='impmsg err'}};
+
+// ===== Jadwal otomatis =====
+function impMsg4(t,cls){const m=el('impMsg4');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
+el('autoStaf').onclick=async()=>{if(!impNeed(impMsg4))return;impMsg4('Memeriksa daftar staf…');el('autoStaf').disabled=true;
+try{const j=await impPost({action:'siapkanStaf',pin:el('impPin').value});impMsg4(j.msg,j.ok?'okk':'err')}catch(e){impMsg4('Gagal terhubung: '+e.message,'err')}finally{el('autoStaf').disabled=false}};
+async function autoBuat(timpa){if(!impNeed(impMsg4))return;impMsg4('Membuat jadwal… ini bisa beberapa detik.');el('autoGo').disabled=true;
+try{const j=await impPost({action:'buatJadwal',pin:el('impPin').value,off:+el('autoOff').value,timpa:!!timpa});
+if(j.perluTimpa){if(confirm(j.msg+'\n\nTimpa draf itu dengan jadwal otomatis?')){el('autoGo').disabled=false;return autoBuat(true)}impMsg4('Dibatalkan. Draf lama tidak diubah.');return}
+if(!j.ok){impMsg4(j.msg,'err');return}
+impMsg4(j.msg+((j.catatan&&j.catatan.length)?'\n\nCatatan untuk dicek:\n• '+j.catatan.join('\n• '):''),'okk');
+impList()}catch(e){impMsg4('Gagal terhubung: '+e.message,'err')}finally{el('autoGo').disabled=false}}
+el('autoGo').onclick=()=>autoBuat(false);
 </script></body></html>
