@@ -163,10 +163,15 @@ main{padding-top:14px}
 <div class="sub">Periode berjalan (Sheet1) tidak berubah sampai kamu menekan Aktifkan.</div>
 <div id="impDrafs"></div><div class="impmsg" id="impMsg2"></div>
 <h3 class="imph">Buat jadwal otomatis (draf)</h3>
-<div class="sub">Membuat draf periode berikutnya. Jumlah orang per shift tiap tim diambil dari tab &quot;Kebutuhan Shift&quot; (bisa kamu ubah); tim yang tidak ada di tab itu mengikuti periode lalu. Kontrak &amp; magang hanya CF, CG, EG, DN, FP (tanpa CK/CL/EF); jam pendek (EG pagi / FP siang) persis sebanyak jumlah Off, tersebar merata, maks 1 orang per tim per hari. PPM &amp; PKL tanpa jam pendek. PKL Jumat–Minggu hanya CF sampai CK, maks 12 hari per bulan. PPM maks 15 hari per bulan. Pagi 2 orang = salah satunya CG. Magang diusahakan ada pendamping; siang tidak langsung pagi; request staff dipakai. Hasilnya hanya draf: periode berjalan tidak berubah sampai kamu klik Aktifkan.</div>
+<div class="sub">Membuat draf periode berikutnya. Jumlah orang per shift tiap tim diambil dari tab &quot;Kebutuhan Shift&quot; (bisa kamu ubah); tim yang tidak ada di tab itu mengikuti periode lalu. Kontrak &amp; magang hanya CF, CG, EG, DN, FP (tanpa CK/CL/EF); jam pendek (EG pagi / FP siang) persis sebanyak jumlah Off, tersebar merata, maks 1 orang per tim per hari. PPM &amp; PKL tanpa jam pendek. PKL Jumat–Minggu hanya CF sampai CK, maks 12 hari per bulan. PPM maks 15 hari per bulan. Pagi 2 orang = salah satunya CG. Hari libur/perayaan memakai pola Minggu. Magang diusahakan ada pendamping; siang tidak langsung pagi; request staff dipakai. Hasilnya hanya draf: periode berjalan tidak berubah sampai kamu klik Aktifkan.</div>
 <div class="rqform"><label>Jumlah Off kontrak &amp; magang per periode<select id="autoOff"><option value="5">5 hari</option><option value="4">4 hari</option></select></label></div>
 <div class="impbtns"><button class="install" id="autoStaf">Periksa daftar staf</button><button class="install" id="autoGo">Buat jadwal otomatis</button></div>
 <div class="impmsg" id="impMsg4" style="white-space:pre-wrap"></div>
+<h3 class="imph">Hari libur &amp; perayaan</h3>
+<div class="sub">Pada hari libur, jadwal otomatis memakai pola hari Minggu. Libur tetap sudah bawaan: <span id="liburTetap">1 Jan, 1 Mei, 1 Jun, 17 Agu, 25 Des</span>. Tambahkan tanggal lain (mis. Idulfitri) di bawah, satu tanggal per baris: <b>25-12</b> berlaku tiap tahun, <b>31-03-2026</b> hanya sekali.</div>
+<textarea id="liburTeks" rows="4" style="width:100%;box-sizing:border-box" placeholder="Contoh:&#10;31-03-2026&#10;01-04-2026"></textarea>
+<div class="impbtns"><button class="install" id="liburMuat">Muat daftar</button><button class="install" id="liburSimpan">Simpan tanggal libur</button></div>
+<div class="impmsg" id="impMsg5"></div>
 <h3 class="imph">Jadwal request staff</h3>
 <div class="sub">Isi PIN di atas, pilih tanggal dibuka dan ditutup, lalu klik "Aktifkan request". Tab Request selalu terlihat, tapi form terkunci sampai tanggal buka tiba dan setelah tanggal tutup lewat.</div>
 <div class="sub" id="rqWin">Memuat status…</div>
@@ -248,12 +253,26 @@ async function impList(){if(!impNeed(impMsg2))return;el('impRefresh').disabled=t
 try{const j=await impPost({action:'daftar',pin:el('impPin').value});
 if(!j.ok){impMsg2(j.msg||'Gagal memuat.','err');return}
 impAktif=j.aktif;const box=el('impDrafs');
-box.innerHTML=j.drafs.length?j.drafs.map(d=>'<div class="impdraf" data-n="'+esc(d.nama)+'"><b>'+esc(d.awal)+' s.d. '+esc(d.akhir)+'</b><span class="sub">'+d.orang+' orang</span>'+(d.terbaca?'<button class="install" data-act="ask">Aktifkan</button>':'<span class="sub">tidak terbaca</span>')+'</div>').join(''):'<div class="sub" style="margin-top:8px">Belum ada draf.</div>';
+const rowAktif=j.aktif?'<div class="impdraf" data-n="" data-akt="1"><b>Berjalan: '+esc(j.aktif.awal)+' s.d. '+esc(j.aktif.akhir)+'</b><span class="sub">'+j.aktif.orang+' orang</span><button class="install" data-act="xls">Unduh Excel</button></div>':'';
+box.innerHTML=rowAktif+(j.drafs.length?j.drafs.map(d=>'<div class="impdraf" data-n="'+esc(d.nama)+'"><b>Draf: '+esc(d.awal)+' s.d. '+esc(d.akhir)+'</b><span class="sub">'+d.orang+' orang</span>'+(d.terbaca?'<button class="install" data-act="xls">Unduh Excel</button><button class="install" data-act="ask">Aktifkan</button>':'<span class="sub">tidak terbaca</span>')+'</div>').join(''):'<div class="sub" style="margin-top:8px">Belum ada draf.</div>');
 impMsg2(j.aktif?'Periode berjalan: '+j.aktif.awal+' s.d. '+j.aktif.akhir+' ('+j.aktif.orang+' orang).':'Sheet1 kosong atau tidak terbaca.')}
 catch(e){impMsg2('Gagal terhubung: '+e.message,'err')}finally{impCheckPin()}}
 let impAktif=null;
+async function impUnduh(nama,b){if(!impNeed(impMsg2))return;if(typeof XLSX==='undefined'){impMsg2('Pustaka Excel belum termuat. Periksa koneksi internet lalu coba lagi.','err');return}
+b.disabled=true;impMsg2('Menyiapkan file Excel…');
+try{const j=await impPost({action:'ambilJadwal',pin:el('impPin').value,nama});
+if(!j.ok){impMsg2(j.msg||'Gagal mengambil jadwal.','err');return}
+const rows=[],nTgl=j.dates.length;
+Object.keys(j.teams).forEach(tk=>{rows.push([tk]);rows.push(['NAMA',...j.dates]);rows.push(['NAMA',...j.days]);
+Object.keys(j.teams[tk]).forEach(n=>{const c=j.teams[tk][n].slice(0,nTgl);while(c.length<nTgl)c.push('');rows.push([n,...c])});rows.push([])});
+const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:16},...j.dates.map(()=>({wch:6}))];
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Jadwal');
+const fn='Jadwal_'+(nama?'Draf_':'')+j.dates[0]+'_sd_'+j.dates[nTgl-1]+'.xlsx';XLSX.writeFile(wb,fn);
+impMsg2('File '+fn+' diunduh.','okk')}
+catch(e){impMsg2('Gagal terhubung: '+e.message,'err')}finally{b.disabled=false}}
 function impCheckPin(){el('impRefresh').disabled=!el('impPin').value}
 el('impDrafs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const row=b.closest('.impdraf'),nama=row.dataset.n;
+if(b.dataset.act==='xls')return impUnduh(nama,b);
 if(b.dataset.act==='ask'){if(!el('impPin').value){impMsg2('Isi PIN di atas dulu untuk mengaktifkan draf.','err');el('impPin').focus();return}const old=impAktif?'Periode berjalan ('+impAktif.awal+' s.d. '+impAktif.akhir+') akan diarsipkan dan diganti draf ini.':'Draf ini akan jadi isi Sheet1.';
 row.insertAdjacentHTML('beforeend','<div class="why">'+esc(old)+' Webapp dan notifikasi WhatsApp langsung memakai jadwal baru.</div>');b.outerHTML='<button class="install" data-act="go">Ya, aktifkan</button><button class="install" data-act="no">Batal</button>';return}
 if(b.dataset.act==='no')return impList();
@@ -342,6 +361,13 @@ el('ppmBody').innerHTML='<div class="scroll"><table class="ppmt"><thead><tr>'+h1
 el('ppmPrev').onclick=()=>ppmShift(-1);el('ppmNext').onclick=()=>ppmShift(1);
 el('ppmTulis').onclick=async()=>{const pin=prompt('PIN admin untuk memperbarui tab Rekap PPM di spreadsheet:');if(!pin)return;ppmInit();const m=el('ppmMsg');m.className='impmsg';m.textContent='Menulis…';
 try{const j=await impPost({action:'tulisRekapPPM',pin,tahun:ppmY,bulan:ppmM});m.textContent=j.msg||'';m.className='impmsg '+(j.ok?'okk':'err')}catch(e){m.textContent='Gagal terhubung: '+e.message;m.className='impmsg err'}};
+
+// ===== Hari libur =====
+function impMsg5(t,cls){const m=el('impMsg5');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
+el('liburMuat').onclick=async()=>{if(!impNeed(impMsg5))return;impMsg5('Memuat…');
+try{const j=await impPost({action:'liburGet',pin:el('impPin').value});if(!j.ok){impMsg5(j.msg,'err');return}el('liburTeks').value=j.tambahan||'';impMsg5(j.jumlah?'Dimuat '+j.jumlah+' tanggal tambahan.':'Belum ada tanggal tambahan.','okk')}catch(e){impMsg5('Gagal terhubung: '+e.message,'err')}};
+el('liburSimpan').onclick=async()=>{if(!impNeed(impMsg5))return;impMsg5('Menyimpan…');
+try{const j=await impPost({action:'liburSimpan',pin:el('impPin').value,teks:el('liburTeks').value});impMsg5(j.msg,j.ok?'okk':'err')}catch(e){impMsg5('Gagal terhubung: '+e.message,'err')}};
 
 // ===== Jadwal otomatis =====
 function impMsg4(t,cls){const m=el('impMsg4');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
