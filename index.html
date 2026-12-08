@@ -176,6 +176,9 @@ main{padding-top:14px}
 <div class="sub">Isi PIN di atas, pilih tanggal dibuka dan ditutup, lalu klik "Aktifkan request". Tab Request selalu terlihat, tapi form terkunci sampai tanggal buka tiba dan setelah tanggal tutup lewat.</div>
 <div class="sub" id="rqWin">Memuat status…</div>
 <div class="rqform"><label>Dibuka mulai<input type="date" id="rqBuka"></label><label>Ditutup setelah<input type="date" id="rqTutup"></label></div>
+<label style="margin-top:10px">Tanggal yang ditutup untuk request</label>
+<div class="sub">Centang tanggal yang tidak boleh di-request staff (Off, Cuti, maupun kode shift). Hari libur terisi otomatis. Kalau staff memilih rentang yang menyentuh tanggal itu, tanggal tersebut dilewati.</div>
+<div id="rqTutupBox" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><span class="sub">Memuat tanggal…</span></div>
 <div class="impbtns"><button class="install" id="rqCloseNow">Tutup sekarang</button><button class="install" id="rqSave">Aktifkan request</button></div>
 <div class="impbtns"><button class="install" id="rqAdminTab">Lihat daftar request (admin)</button></div>
 <div class="impmsg" id="impMsg3"></div>
@@ -298,9 +301,16 @@ let rqOpen=false,rqAdminPin='';function hariIsoJkt(){return new Date().toLocaleD
 function rqShowTab(){}
 function impMsg3(t,cls){const m=el('impMsg3');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
 function rqWinText(j){return j.dari&&j.sampai?(j.buka?'Request DIBUKA untuk staff: ':'Request ditutup. Jadwal tersimpan: ')+tglId(j.dari)+' – '+tglId(j.sampai)+'.':'Request ditutup. Belum ada jadwal buka.'}
+const HRS=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+function rqRenderTutup(sk,tutup){const box=el('rqTutupBox');if(!sk){box.innerHTML='<span class="sub">Belum bisa memuat tanggal.</span>';return}
+const a=new Date(sk.awal+'T00:00:00Z'),z=new Date(sk.akhir+'T00:00:00Z'),set=new Set(tutup),h=[];
+for(let t=a.getTime();t<=z.getTime();t+=86400000){const d=new Date(t),iso=d.toISOString().slice(0,10);
+h.push('<label style="display:inline-flex;align-items:center;gap:4px;border:2px solid #111a4a;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;margin:0'+(set.has(iso)?';background:#ffd9d9':'')+'"><input type="checkbox" value="'+iso+'"'+(set.has(iso)?' checked':'')+' style="width:auto;margin:0">'+HRS[d.getUTCDay()]+' '+d.getUTCDate()+' '+BLN[d.getUTCMonth()]+'</label>')}
+box.innerHTML=h.join('')}
+function rqTutupDipilih(){return [...document.querySelectorAll('#rqTutupBox input:checked')].map(x=>x.value)}
 async function rqStatus(){if(!IMPORT_URL)return;
 try{const j=await impPost({action:'statusRequest'});if(!j.ok)return;rqOpen=!!j.buka;rqShowTab();
-el('rqWin').textContent=rqWinText(j);el('rqBuka').value=j.dari||'';el('rqTutup').value=j.sampai||'';
+el('rqWin').textContent=rqWinText(j);el('rqBuka').value=j.dari||'';el('rqTutup').value=j.sampai||'';rqRenderTutup(j.siklus,j.tutupTgl||[]);
 if(el('reqView').classList.contains('active'))rqLoad()}catch(e){}}
 async function rqLoad(){rqNames();
 if(!IMPORT_URL){el('rqInfo').textContent='Fitur request belum aktif: IMPORT_URL belum diisi.';el('rqList').innerHTML='';el('rqKirim').disabled=true;return}
@@ -310,7 +320,8 @@ const lock=!j.buka;['rqNama','rqJenis','rqDari','rqSampai','rqKirim'].forEach(i=
 if(lock){const msk=j.dari&&j.sampai&&j.dari>hariIsoJkt();el('reqLock').textContent=msk?'🔒 Request belum dibuka. Dijadwalkan dibuka '+tglId(j.dari)+' sampai '+tglId(j.sampai)+'.':'🔒 Request belum dibuka oleh admin. Form dikunci sampai request diaktifkan.';
 el('rqInfo').textContent=rqAdminPin?'MODE ADMIN: request sedang ditutup untuk staff.':'Staff baru bisa mengirim request setelah admin mengaktifkan dan membuka tanggalnya.'}
 else{el('rqInfo').textContent='Request untuk periode '+tglId(j.siklus.awal)+' – '+tglId(j.siklus.akhir)+', dibuka sampai '+tglId(j.sampai)+'. Off jadi X, Cuti jadi AL, atau kode shift yang kamu pilih, langsung masuk draf jadwal.';
-['rqDari','rqSampai'].forEach(i=>{el(i).min=j.siklus.awal;el(i).max=j.siklus.akhir})}
+['rqDari','rqSampai'].forEach(i=>{el(i).min=j.siklus.awal;el(i).max=j.siklus.akhir});
+if((j.tutupTgl||[]).length)el('rqInfo').textContent+=' Tanggal yang tidak bisa di-request: '+j.tutupTgl.map(tglId).join(', ')+'.'}
 el('rqList').innerHTML=j.list.length?j.list.map(r=>'<div class="rqrow"><b>'+esc(r.nama)+'</b><span class="badge '+rqCls(r.jenis)+'">'+rqLbl(r.jenis)+'</span><span>'+(r.dari===r.sampai?tglId(r.dari):tglId(r.dari)+' – '+tglId(r.sampai))+'</span><span class="sub">'+esc(r.status)+'</span><button class="install" data-no="'+r.no+'">Batalkan</button></div>').join(''):(lock&&!rqAdminPin?'<div class="sub">Daftar request terlihat saat request dibuka.</div>':'<div class="sub">Belum ada request untuk periode ini.</div>')}
 catch(e){el('rqInfo').textContent='Gagal memuat request: '+e.message}}
 el('rqDari').onchange=()=>{const d=el('rqDari').value,s2=el('rqSampai');if(d&&(!s2.value||s2.value<d))s2.value=d};
@@ -322,9 +333,9 @@ catch(e){rqMsg('Gagal terhubung: '+e.message,'err')}finally{el('rqKirim').disabl
 el('rqList').onclick=async e=>{const b=e.target.closest('button[data-no]');if(!b)return;const pin=prompt('PIN admin untuk membatalkan request ini:');if(!pin)return;
 b.disabled=true;try{const j=await impPost({action:'batalRequest',pin,no:+b.dataset.no});rqMsg(j.msg,j.ok?'okk':'err');rqLoad()}catch(err){rqMsg('Gagal terhubung: '+err.message,'err');b.disabled=false}};
 
-async function rqSetWindow(dari,sampai){if(!impNeed(impMsg3))return;
-try{const j=await impPost({action:'aturRequest',pin:el('impPin').value,dari,sampai});impMsg3(j.msg,j.ok?'okk':'err');if(j.ok){rqStatus()}}catch(e){impMsg3('Gagal terhubung: '+e.message,'err')}}
-el('rqSave').onclick=()=>{const d=el('rqBuka').value,t=el('rqTutup').value;if(!d||!t)return impMsg3('Isi tanggal mulai dan tanggal tutup.','err');rqSetWindow(d,t)};
+async function rqSetWindow(dari,sampai,tutup){if(!impNeed(impMsg3))return;
+try{const j=await impPost({action:'aturRequest',pin:el('impPin').value,dari,sampai,tutup});impMsg3(j.msg,j.ok?'okk':'err');if(j.ok){rqStatus()}}catch(e){impMsg3('Gagal terhubung: '+e.message,'err')}}
+el('rqSave').onclick=()=>{const d=el('rqBuka').value,t=el('rqTutup').value;if(!d||!t)return impMsg3('Isi tanggal mulai dan tanggal tutup.','err');rqSetWindow(d,t,el('rqTutupBox').querySelector('input')?rqTutupDipilih():undefined)};
 el('rqCloseNow').onclick=()=>{el('rqBuka').value='';el('rqTutup').value='';rqSetWindow('','')};
 el('rqAdminTab').onclick=async()=>{if(!impNeed(impMsg3))return;
 try{const j=await impPost({action:'daftarRequest',pin:el('impPin').value});if(!j.admin)return impMsg3('PIN salah.','err');
