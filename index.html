@@ -150,11 +150,21 @@ main{padding-top:14px}
 .ppmt td.tot,.ppmt th{font-size:12px}
 .ppmnote{margin-top:14px;font-weight:600}
 .rqform.lock{opacity:.45;filter:grayscale(1)}.rqform.lock *{cursor:not-allowed}#reqLock{font-size:15px;margin:0 0 12px}
+.rqrow.mine{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:6px;padding-left:6px}
+td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
+#ckWrap{position:fixed;inset:0;z-index:40;background:rgba(10,16,48,.75);display:none;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px 16px;overflow:auto}
+#ckWrap.open{display:flex}
+#ckBox{background:var(--panel);color:var(--ink);border:4px solid var(--bd);border-radius:10px;box-shadow:6px 6px 0 var(--sh),0 0 22px var(--aura);width:min(560px,100%);padding:18px;margin-top:6vh}
+#ckBox h2{font:400 26px/1 var(--d);margin:0 0 8px;letter-spacing:.05em;color:var(--accent);-webkit-text-stroke:1px var(--bd);paint-order:stroke fill}
+#ckBox h4{margin:12px 0 4px;font-size:14px}#ckBox ul{margin:0;padding-left:20px;font-size:13px;font-weight:600}
+#mine{margin:0 0 14px}.mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:2px solid var(--line)}.mrow>b{min-width:96px}
+.mstrip{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.mchip{flex:0 0 auto;text-align:center;border:2px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;min-width:46px}.mchip small{display:block;font-weight:600;opacity:.75}
+.mstat{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.mstat span{border:2px solid var(--bd);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:800}
 </style>
 </head>
 <body>
 <header><div class="brand"><img class="logo" id="logo" alt="" src="icons/logo.png" hidden onload="this.hidden=false;document.querySelector('.brand h1').classList.add('haslogo')" onerror="this.remove()"><h1>Jadwal Fantastic 4</h1><button class="icon" id="theme" aria-label="Ganti tema">☾</button><button class="install" id="install" hidden>Pasang aplikasi</button><button class="install" id="impBtn">Import Excel</button><span class="range" id="range">Memuat data…</span></div><div class="sync" id="sync"><span class="dot"></span><span id="syncText">Menyambungkan ke spreadsheet…</span></div><div class="tabs"><button class="active" id="dashTab">Dasbor Harian</button><button id="tableTab">Tabel Bulanan</button><button id="ppmTab">Hari Masuk PPM</button><button id="reqTab">Request</button><button id="dlTab">Download</button></div></header>
-<main><section class="view active" id="dash"><div class="nav"><button id="prev">‹</button><select id="day"></select><button id="next">›</button></div><div class="hero"><div class="eyebrow"><span class="seal">龍</span>Jadwal shift</div><div id="heroDate"></div><div class="sub" id="heroSub"></div></div><div class="stats" id="stats"></div><div class="teams" id="teams"></div></section><section class="view" id="table"><div class="controls"><div id="teamButtons"></div><div class="search"><input id="search" placeholder="Cari nama…"></div><button class="install" id="editToggle">Mode edit (PIN)</button></div><div class="editbar" id="editBar">MODE EDIT: klik kode di tabel untuk mengubahnya. Perubahan langsung tersimpan ke Sheet1 dan dicatat di tab Riwayat Ubah.</div><div class="scroll"><table><thead><tr id="headDates"></tr><tr id="headDays"></tr></thead><tbody id="body"></tbody></table></div><div class="empty" id="empty" hidden>Tidak ada nama yang cocok.</div></section><section class="view" id="ppmView"><div class="nav"><button id="ppmPrev" aria-label="Bulan sebelumnya">‹</button><div class="ppmtitle" id="ppmTitle">…</div><button id="ppmNext" aria-label="Bulan berikutnya">›</button></div>
+<main><section class="view active" id="dash"><div class="team" id="mine"></div><div class="nav"><button id="prev">‹</button><select id="day"></select><button id="next">›</button></div><div class="hero"><div class="eyebrow"><span class="seal">龍</span>Jadwal shift</div><div id="heroDate"></div><div class="sub" id="heroSub"></div></div><div class="stats" id="stats"></div><div class="teams" id="teams"></div></section><section class="view" id="table"><div class="controls"><div id="teamButtons"></div><div class="search"><input id="search" placeholder="Cari nama…"></div><button class="install" id="editToggle">Mode edit (PIN)</button></div><div class="editbar" id="editBar">MODE EDIT: klik kode di tabel untuk mengubahnya. Perubahan langsung tersimpan ke Sheet1 dan dicatat di tab Riwayat Ubah.<div class="impbtns" style="margin-top:8px"><button class="install" id="edUrung">↶ Urungkan terakhir</button><button class="install" id="edTukar">⇄ Tukar 2 sel</button><button class="install" id="edCek">Cek jadwal</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:700"><input type="checkbox" id="edWA" checked style="width:auto;margin:0"> Kirim pemberitahuan WhatsApp ke grup</label><div class="impmsg" id="edBarMsg"></div></div><div class="scroll"><table><thead><tr id="headDates"></tr><tr id="headDays"></tr></thead><tbody id="body"></tbody></table></div><div class="empty" id="empty" hidden>Tidak ada nama yang cocok.</div></section><section class="view" id="ppmView"><div class="nav"><button id="ppmPrev" aria-label="Bulan sebelumnya">‹</button><div class="ppmtitle" id="ppmTitle">…</div><button id="ppmNext" aria-label="Bulan berikutnya">›</button></div>
 <div id="ppmAlert"></div><div id="ppmBody"><div class="sub">Memuat…</div></div>
 <div class="sub ppmnote" id="ppmNote">Batas masuk staff PPM: 15 hari per bulan kalender (1–akhir bulan). Dihitung dari kode CF, CG, EF, EG, CK, CL, DN, FP. X (libur) dan AL (cuti) tidak dihitung. Tanggal 1–20 dibaca dari jadwal yang berjalan, tanggal 21 ke atas dari draf periode berikutnya (kotak bergaris putus). Hari yang belum ada jadwalnya dihitung "belum dijadwal".</div>
 <div class="controls" style="margin-top:12px"><button id="ppmTulis">Perbarui tab Rekap di spreadsheet (PIN)</button></div><div class="impmsg" id="ppmMsg"></div></section>
@@ -162,17 +172,18 @@ main{padding-top:14px}
 <div class="impmsg err" id="reqLock" hidden></div>
 <div class="rqform"><label>Nama<select id="rqNama"><option value="">Pilih nama…</option></select></label><label>Jenis<select id="rqJenis"><option value="OFF">Off (libur) → X</option><option value="CUTI">Cuti → AL</option><option value="CF">CF · 06:00–14:00</option><option value="CG">CG · 07:00–15:00</option><option value="EF">EF · 06:00–12:00</option><option value="EG">EG · 07:00–13:00</option><option value="CK">CK · 11:00–19:00</option><option value="CL">CL · 12:00–20:00</option></select></label><label>Dari tanggal<input type="date" id="rqDari"></label><label>Sampai tanggal<input type="date" id="rqSampai"></label></div>
 <button class="install" id="rqKirim">Kirim request</button><div class="impmsg" id="rqMsg"></div></div>
-<div class="team" style="margin-top:18px"><h3>Request masuk</h3><div id="rqList"><div class="sub">Memuat…</div></div></div></section><section class="view" id="dlView"><div class="team"><h3>Download jadwal</h3><div class="sub">Unduh laporan jadwal periode berjalan atau arsip periode lalu ke file Excel (.xlsx): satu sheet Rekap semua staff dan satu sheet per tim, berwarna, siap cetak A4 landscape. Perlu PIN admin.</div><div class="rqform"><label>PIN<input type="password" id="dlPin" autocomplete="off"></label><label>Periode<select id="dlPeriode"><option value="">Klik “Muat daftar periode” dulu</option></select></label></div><div class="impbtns"><button class="install" id="dlMuat">Muat daftar periode</button><button class="install" id="dlUnduh" disabled>Unduh Excel</button></div><div class="impmsg" id="dlMsg"></div></div></section></main><footer>Kode shift — CF 06:00–14:00 · CG 07:00–15:00 · EF 06:00–12:00 · EG 07:00–13:00 · CK 11:00–19:00 · CL 12:00–20:00 · DN 14:30–22:30 · FP 16:30–22:30 · AL cuti · X libur · DN&gt;FC = shift DN, hari itu backup di FC · CF#FIREDRILL = shift CF, hari itu ada kegiatan Fire Drill</footer>
+<div class="team" style="margin-top:18px"><h3>Request masuk</h3><div id="rqList"><div class="sub">Memuat…</div></div></div><div class="team" style="margin-top:18px" id="tkCard"><h3>Tukar shift</h3><div class="sub">Tukar jadwal dengan teman satu tim di periode yang sedang berjalan. Teman menyetujui di sini, lalu admin yang menerapkannya ke jadwal.</div><div class="rqform"><label>Nama kamu<select id="tkNama"><option value="">Pilih nama…</option></select></label><label>Tanggal<input type="date" id="tkTgl"></label><label>Tukar dengan<select id="tkTeman"><option value="">Pilih nama dan tanggal dulu</option></select></label></div><div class="sub" id="tkInfo"></div><button class="install" id="tkKirim">Ajukan tukar</button><div class="impmsg" id="tkMsg"></div><h3 style="margin-top:16px">Tukar shift saya</h3><div id="tkList"><div class="sub">Pilih namamu dulu.</div></div><div id="tkAdminBox" hidden><h3 style="margin-top:16px">Menunggu admin</h3><div id="tkAdmin"></div></div></div></section><section class="view" id="dlView"><div class="team"><h3>Download jadwal</h3><div class="sub">Unduh laporan jadwal periode berjalan atau arsip periode lalu ke file Excel (.xlsx): satu sheet Rekap semua staff dan satu sheet per tim, berwarna, siap cetak A4 landscape. Perlu PIN admin.</div><div class="rqform"><label>PIN<input type="password" id="dlPin" autocomplete="off"></label><label>Periode<select id="dlPeriode"><option value="">Klik “Muat daftar periode” dulu</option></select></label></div><div class="impbtns"><button class="install" id="dlMuat">Muat daftar periode</button><button class="install" id="dlUnduh" disabled>Unduh Excel</button></div><div class="impmsg" id="dlMsg"></div></div></section></main><footer>Kode shift — CF 06:00–14:00 · CG 07:00–15:00 · EF 06:00–12:00 · EG 07:00–13:00 · CK 11:00–19:00 · CL 12:00–20:00 · DN 14:30–22:30 · FP 16:30–22:30 · AL cuti · X libur · DN&gt;FC = shift DN, hari itu backup di FC · CF#FIREDRILL = shift CF, hari itu ada kegiatan Fire Drill</footer>
+<div id="ckWrap" role="dialog" aria-modal="true"><div id="ckBox"><h2 id="ckJudul">Cek jadwal</h2><div id="ckBody"></div><div class="impbtns"><button class="install" id="ckTutup">Tutup</button></div></div></div>
 <div id="edWrap" role="dialog" aria-modal="true"><div id="edBox"><h2>Ubah jadwal</h2><div class="sub" id="edInfo"></div><label for="edKode">Kode baru</label><input id="edKode" autocomplete="off" maxlength="40" placeholder="CF, X, AL, DN&gt;FC, CF#FIREDRILL"><div class="edchips" id="edChips"></div><div class="impmsg" id="edMsg"></div><div class="impbtns"><button class="install" id="edBatal">Batal</button><button class="install" id="edSimpan">Simpan</button></div></div></div>
 <div id="impWrap" role="dialog" aria-modal="true" aria-labelledby="impTitle"><div id="impBox"><h2 id="impTitle">Import jadwal dari Excel</h2>
-<label for="impPin">PIN</label><input type="password" id="impPin" autocomplete="off">
+<label for="impPin">PIN</label><input type="password" id="impPin" autocomplete="off"><button type="button" class="install" id="pinLupa" hidden style="margin-top:6px">Lupakan PIN di perangkat ini</button>
 <label for="impFile">Pilih file Excel (.xlsx) untuk dijadikan draf</label><input type="file" id="impFile" accept=".xlsx,.xls">
 <div id="impPrev" hidden><div id="impSummary" class="sub" style="margin-top:12px"></div>
 <label>Cocokkan tim di Excel dengan tim di spreadsheet</label><div class="impmap" id="impMap"></div><ul class="impwarn" id="impWarn"></ul></div>
 <div class="impmsg" id="impMsg"></div>
-<div class="impbtns"><button class="install" id="impGo" disabled>Simpan sebagai draf</button></div>
+<div class="impbtns"><button class="install" id="impCek" disabled>Cek jadwal ini</button><button class="install" id="impGo" disabled>Simpan sebagai draf</button></div>
 <h3 class="imph">Draf tersimpan</h3>
-<div class="sub">Periode berjalan (Sheet1) tidak berubah sampai kamu menekan Aktifkan.</div>
+<div class="sub">Periode berjalan (Sheet1) tidak berubah sampai kamu menekan Aktifkan. Tombol Cek menampilkan hal yang perlu dilihat dulu (shift kurang, siang langsung pagi, masuk terlalu lama, PPM lebih dari 15 hari).</div><label style="display:flex;gap:6px;align-items:center;font-weight:700;margin:6px 0"><input type="checkbox" id="impWA" checked style="width:auto;margin:0"> Kirim pemberitahuan WhatsApp ke grup saat draf diaktifkan</label>
 <div id="impDrafs"></div><div class="impmsg" id="impMsg2"></div>
 <h3 class="imph">Buat jadwal otomatis (draf)</h3>
 <div class="sub">Membuat draf periode berikutnya. Jumlah orang per shift tiap tim diambil dari tab &quot;Kebutuhan Shift&quot; (bisa kamu ubah); tim yang tidak ada di tab itu mengikuti periode lalu. Kontrak &amp; magang hanya CF, CG, EG, DN, FP (tanpa CK/CL/EF); jam pendek (EG pagi / FP siang) persis sebanyak jumlah Off, tersebar merata, maks 1 orang per tim per hari. PPM &amp; PKL tanpa jam pendek. PKL Jumat–Minggu hanya CF sampai CK, maks 12 hari per bulan. PPM maks 15 hari per bulan. Pagi 2 orang = salah satunya CG. Hari libur/perayaan memakai pola Minggu. Magang diusahakan ada pendamping; siang tidak langsung pagi; request staff dipakai. Hasilnya hanya draf: periode berjalan tidak berubah sampai kamu klik Aktifkan.</div>
@@ -191,6 +202,7 @@ main{padding-top:14px}
 <label style="margin-top:10px">Tanggal yang ditutup untuk request</label>
 <div class="sub">Centang tanggal yang tidak boleh di-request staff (Off, Cuti, maupun kode shift). Hari libur terisi otomatis. Kalau staff memilih rentang yang menyentuh tanggal itu, tanggal tersebut dilewati.</div>
 <div id="rqTutupBox" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><span class="sub">Memuat tanggal…</span></div>
+<label style="margin-top:10px">Kuota Off per hari per tim</label><div class="sub">Batas jumlah orang satu tim yang boleh Off atau Cuti di hari yang sama. Kalau sudah penuh, tanggal itu dilewati otomatis saat staff request. Kosongkan untuk hitungan otomatis (jumlah anggota dikurangi kebutuhan shift hari itu). Kode shift tidak kena kuota.</div><div id="kuotaBox" class="rqform"></div><div class="impbtns"><button class="install" id="kuotaMuat">Muat kuota</button><button class="install" id="kuotaSimpan">Simpan kuota</button></div><div class="impmsg" id="impMsg6"></div>
 <div class="impbtns"><button class="install" id="rqCloseNow">Tutup sekarang</button><button class="install" id="rqSave">Aktifkan request</button></div>
 <div class="impbtns"><button class="install" id="rqAdminTab">Lihat daftar request (admin)</button></div>
 <div class="impmsg" id="impMsg3"></div>
@@ -212,7 +224,7 @@ function short(t){return t.replace(/^TIM\s+/i,'')}
 
 function teamsHTML(){const row=(n,c,tag,cls,note)=>{const x=INFO[c];return x?`<div class="person${cls||''}${note?' hasevt':''}"><span>${n}</span>${note?`<span class="evt">⚡ ${note}</span>`:''}<span class="badge ${x[0]}">${c}</span><span class="sub">${x[1]}</span>${tag?`<span class="tag">${tag}</span>`:''}</div>`:''};return Object.entries(DATA.teams).map(([t,p])=>{let h='';Object.entries(p).forEach(([n,s])=>{const c=cell(s[index]),d=teamOf(c.to);h+=d&&d!==t?row(n,c.code,'dipindah ke '+short(d),' moved',c.note):row(n,c.code,'','',c.note)});Object.entries(DATA.teams).forEach(([u,q])=>{if(u===t)return;Object.entries(q).forEach(([n,s])=>{const c=cell(s[index]);if(teamOf(c.to)===t)h+=row(n,c.code,'backup dari '+short(u),'',c.note)})});return `<div class="team"><h3>${t}</h3>${h}</div>`}).join('')}
 function findTodayIndex(){if(!ok())return 0;let d=new Date(),day=String(d.getDate()),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];return DATA.dates.findIndex(x=>{let s=String(x).replace(/^0/,'');return s.includes(day+'-')&&s.toLowerCase().includes(mon.toLowerCase())})>=0?DATA.dates.findIndex(x=>{let s=String(x).replace(/^0/,'');return s.includes(day+'-')&&s.toLowerCase().includes(mon.toLowerCase())}):0}
-function render(){if(!ok())return;document.getElementById('range').textContent=DATA.dates[0]+' — '+DATA.dates.at(-1);const sel=document.getElementById('day');sel.innerHTML='';DATA.dates.forEach((d,i)=>{let o=document.createElement('option');o.value=i;o.textContent=DATA.days[i]?FULL[DATA.days[i]]+', '+d:d;sel.append(o)});document.getElementById('heroDate').textContent=DATA.days[index]?FULL[DATA.days[index]]+', '+DATA.dates[index]:DATA.dates[index];document.getElementById('heroSub').textContent=['SABTU','MINGGU'].includes(DATA.days[index])?'Akhir pekan':'Hari kerja';sel.value=index;document.getElementById('prev').disabled=!index;document.getElementById('next').disabled=index===DATA.dates.length-1;let count={pagi:0,siang:0,malam:0,cuti:0,off:0};Object.values(DATA.teams).forEach(p=>Object.values(p).forEach(s=>{let x=INFO[cell(s[index]).code];if(x)count[x[0]]++}));document.getElementById('stats').innerHTML=ORDER.map(g=>`<div class="stat ${g}"><b>${count[g]}</b><small>${LABEL[g]}</small></div>`).join('');document.getElementById('teams').innerHTML=teamsHTML();renderTable()}
+function render(){if(!ok())return;document.getElementById('range').textContent=DATA.dates[0]+' — '+DATA.dates.at(-1);const sel=document.getElementById('day');sel.innerHTML='';DATA.dates.forEach((d,i)=>{let o=document.createElement('option');o.value=i;o.textContent=DATA.days[i]?FULL[DATA.days[i]]+', '+d:d;sel.append(o)});document.getElementById('heroDate').textContent=DATA.days[index]?FULL[DATA.days[index]]+', '+DATA.dates[index]:DATA.dates[index];document.getElementById('heroSub').textContent=['SABTU','MINGGU'].includes(DATA.days[index])?'Akhir pekan':'Hari kerja';sel.value=index;document.getElementById('prev').disabled=!index;document.getElementById('next').disabled=index===DATA.dates.length-1;let count={pagi:0,siang:0,malam:0,cuti:0,off:0};Object.values(DATA.teams).forEach(p=>Object.values(p).forEach(s=>{let x=INFO[cell(s[index]).code];if(x)count[x[0]]++}));document.getElementById('stats').innerHTML=ORDER.map(g=>`<div class="stat ${g}"><b>${count[g]}</b><small>${LABEL[g]}</small></div>`).join('');document.getElementById('teams').innerHTML=teamsHTML();renderTable();if(typeof renderMine==='function')renderMine()}
 function renderTable(){document.getElementById('teamButtons').innerHTML=['ALL',...Object.keys(DATA.teams)].map(x=>`<button class="${x===active?'active':''}" data-team="${x}">${x==='ALL'?'Semua Tim':x}</button>`).join('');document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{active=b.dataset.team;renderTable()});document.getElementById('headDates').innerHTML='<th>Nama</th>'+DATA.dates.map(x=>`<th>${x}</th>`).join('');document.getElementById('headDays').innerHTML='<th></th>'+DATA.days.map(x=>`<th>${x?x.slice(0,3):''}</th>`).join('');let q=document.getElementById('search').value.toUpperCase(),html='',shown=0;Object.entries(DATA.teams).forEach(([t,p])=>{if(active!=='ALL'&&active!==t)return;let people=Object.entries(p).filter(([n])=>!q||n.toUpperCase().includes(q));if(!people.length)return;html+=`<tr class="teamrow"><td>${t}</td>${DATA.dates.map(()=>'<td></td>').join('')}</tr>`;people.forEach(([n,s])=>{shown++;html+=`<tr><td>${n}</td>`+s.map((x,ix)=>{const c=cell(x),i=INFO[c.code],d=teamOf(c.to);return `<td data-t="${esc(t)}" data-n="${esc(n)}" data-i="${ix}"><span class="badge ${i?i[0]:''}${d?' bk':''}${c.note?' dim':''}"${d?` title="backup di ${short(d)}"`:''}>${d?c.code+'→'+c.to:(c.note?c.code:(x||'–'))}</span>${c.note?`<span class="evtmark" title="${c.note}">⚡</span>`:''}</td>`}).join('')+'</tr>'})});document.getElementById('body').innerHTML=html;document.getElementById('empty').hidden=shown>0}
 async function sync(){try{let r=await fetch(CSV+'&v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);let p=parse(csv(await r.text()));if(!p)throw Error('format');Object.assign(DATA,p);reapplyEdits();index=findTodayIndex();render();const cached=r.headers.get('X-From-Cache')==='1';document.getElementById('sync').className=cached?'sync offline':'sync online';document.getElementById('syncText').textContent=cached?'Offline — menampilkan data terakhir yang tersimpan':'Tersambung ke spreadsheet'}catch(e){document.getElementById('sync').className='sync denied';document.getElementById('syncText').textContent='Gagal membaca spreadsheet: '+e.message}}
 document.getElementById('prev').onclick=()=>{if(index){index--;render()}};document.getElementById('next').onclick=()=>{if(index<DATA.dates.length-1){index++;render()}};document.getElementById('day').onchange=e=>{index=+e.target.value;render()};document.getElementById('search').oninput=renderTable;const TABS=[['dashTab','dash'],['tableTab','table'],['ppmTab','ppmView'],['reqTab','reqView'],['dlTab','dlView']];function showTab(t){TABS.forEach(([b,v])=>{document.getElementById(b).classList.toggle('active',b===t);document.getElementById(v).classList.toggle('active',b===t)});try{el(t).scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}catch(e){}if(t==='reqTab')rqLoad();if(t==='ppmTab')ppmLoad()}TABS.forEach(([b])=>document.getElementById(b).onclick=()=>showTab(b));sync();setInterval(sync,60000);
@@ -253,7 +265,12 @@ el('impWarn').innerHTML=warn.slice(0,20).map(w=>'<li>'+esc(w)+'</li>').join('')+
 el('impPrev').hidden=false;impMsg(warn.length?'Periksa peringatan di atas. Data tetap bisa disimpan.':'');
 document.querySelectorAll('#impMap select').forEach(s=>s.onchange=impCheck);impCheck()}
 function impCheck(){const v=[...document.querySelectorAll('#impMap select')].map(s=>s.value);el('impGo').disabled=!imp||imp.bad||!el('impPin').value||v.some(x=>!x)||new Set(v).size!==v.length}
-async function impPost(body){const r=await fetch(IMPORT_URL,{method:'POST',body:JSON.stringify(body)});return r.json()}
+let pinS='';try{pinS=sessionStorage.getItem('pinAdmin')||''}catch(e){}
+function pinSimpan(p){pinS=p||'';try{p?sessionStorage.setItem('pinAdmin',p):sessionStorage.removeItem('pinAdmin')}catch(e){}if(typeof pinIsi==='function')pinIsi()}
+async function impPost(body){const r=await fetch(IMPORT_URL,{method:'POST',body:JSON.stringify(body)});const j=await r.json();
+if(body&&body.pin){const buruk=/PIN salah|Terlalu banyak PIN/.test((j&&j.msg)||'');const cekAdm=body.action==='daftarRequest'||body.action==='tukarDaftar';
+if(buruk){if(pinS)pinSimpan('')}else if(j&&(cekAdm?j.admin===true:j.ok!==false)&&pinS!==body.pin)pinSimpan(body.pin)}
+return j}
 function impNeed(m){if(!IMPORT_URL){m('URL Apps Script belum diisi di index.html (IMPORT_URL).','err');return false}if(!el('impPin').value){m('Isi PIN dulu.','err');return false}return true}
 function impMsg2(t,cls){const m=el('impMsg2');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
 async function impSend(){if(!impNeed(impMsg))return;
@@ -293,11 +310,11 @@ if(b.dataset.act==='ask'){if(!el('impPin').value){impMsg2('Isi PIN di atas dulu 
 row.insertAdjacentHTML('beforeend','<div class="why">'+esc(old)+' Webapp dan notifikasi WhatsApp langsung memakai jadwal baru.</div>');b.outerHTML='<button class="install" data-act="go">Ya, aktifkan</button><button class="install" data-act="no">Batal</button>';return}
 if(b.dataset.act==='no')return impList();
 if(b.dataset.act==='go'){row.querySelectorAll('button').forEach(x=>x.disabled=true);impMsg2('Mengaktifkan…');
-try{const j=await impPost({action:'aktifkan',pin:el('impPin').value,nama});
+try{const j=await impPost({action:'aktifkan',pin:el('impPin').value,nama,wa:el('impWA').checked});
 if(!j.ok){impMsg2(j.msg||'Gagal mengaktifkan.','err');return impList().then(()=>impMsg2(j.msg||'Gagal mengaktifkan.','err'))}
 await impList();impMsg2(j.msg+' Webapp bisa butuh beberapa menit untuk menampilkan data baru.','okk');setTimeout(sync,4000)}
 catch(err){impMsg2('Gagal terhubung: '+err.message,'err')}}};
-el('impBtn').onclick=()=>{imp=null;el('impFile').value='';el('impPin').value='';el('impPrev').hidden=true;impMsg('');impMsg2('');el('impDrafs').innerHTML='';el('impGo').disabled=true;impCheckPin();el('impWrap').classList.add('open');rqStatus()};
+el('impBtn').onclick=()=>{imp=null;el('impFile').value='';el('impPin').value=pinS;el('impPrev').hidden=true;impMsg('');impMsg2('');el('impDrafs').innerHTML='';el('impGo').disabled=true;impCheckPin();el('impWrap').classList.add('open');rqStatus()};
 el('impCancel').onclick=()=>el('impWrap').classList.remove('open');
 el('impPin').oninput=()=>{impCheck();impCheckPin()};el('impGo').onclick=impSend;el('impRefresh').onclick=impList;
 el('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(typeof XLSX==='undefined')return impMsg('Pembaca Excel belum termuat. Cek koneksi internet lalu coba lagi.','err');
@@ -335,7 +352,7 @@ el('rqInfo').textContent=rqAdminPin?'MODE ADMIN: request sedang ditutup untuk st
 else{el('rqInfo').textContent='Request untuk periode '+tglId(j.siklus.awal)+' – '+tglId(j.siklus.akhir)+', dibuka sampai '+tglId(j.sampai)+'. Off jadi X, Cuti jadi AL, atau kode shift yang kamu pilih, langsung masuk draf jadwal.';
 ['rqDari','rqSampai'].forEach(i=>{el(i).min=j.siklus.awal;el(i).max=j.siklus.akhir});
 if((j.tutupTgl||[]).length)el('rqInfo').textContent+=' Tanggal yang tidak bisa di-request: '+j.tutupTgl.map(tglId).join(', ')+'.'}
-el('rqList').innerHTML=j.list.length?j.list.map(r=>'<div class="rqrow"><b>'+esc(r.nama)+'</b><span class="badge '+rqCls(r.jenis)+'">'+rqLbl(r.jenis)+'</span><span>'+(r.dari===r.sampai?tglId(r.dari):tglId(r.dari)+' – '+tglId(r.sampai))+'</span><span class="sub">'+esc(r.status)+'</span><button class="install" data-no="'+r.no+'">Batalkan</button></div>').join(''):(lock&&!rqAdminPin?'<div class="sub">Daftar request terlihat saat request dibuka.</div>':'<div class="sub">Belum ada request untuk periode ini.</div>')}
+el('rqList').innerHTML=j.list.length?j.list.map(r=>'<div class="rqrow'+(r.nama===namaSaya()?' mine':'')+'"><b>'+esc(r.nama)+(r.nama===namaSaya()?' (kamu)':'')+'</b><span class="badge '+rqCls(r.jenis)+'">'+rqLbl(r.jenis)+'</span><span>'+(r.dari===r.sampai?tglId(r.dari):tglId(r.dari)+' – '+tglId(r.sampai))+'</span><span class="sub">'+esc(r.status)+'</span><button class="install" data-no="'+r.no+'" data-nm="'+esc(r.nama)+'">Batalkan</button></div>').join(''):(lock&&!rqAdminPin?'<div class="sub">Daftar request terlihat saat request dibuka.</div>':'<div class="sub">Belum ada request untuk periode ini.</div>')}
 catch(e){el('rqInfo').textContent='Gagal memuat request: '+e.message}}
 el('rqDari').onchange=()=>{const d=el('rqDari').value,s2=el('rqSampai');if(d&&(!s2.value||s2.value<d))s2.value=d};
 el('rqKirim').onclick=async()=>{const nama=el('rqNama').value,dari=el('rqDari').value,sampai=el('rqSampai').value;
@@ -343,8 +360,8 @@ if(!nama)return rqMsg('Pilih nama dulu.','err');if(!dari||!sampai)return rqMsg('
 el('rqKirim').disabled=true;rqMsg('Mengirim…');
 try{const j=await impPost({action:'request',nama,jenis:el('rqJenis').value,dari,sampai});rqMsg(j.msg,j.ok?'okk':'err');if(j.ok){el('rqDari').value='';el('rqSampai').value='';rqLoad()}else if(/ditutup/.test(j.msg||''))rqStatus()}
 catch(e){rqMsg('Gagal terhubung: '+e.message,'err')}finally{el('rqKirim').disabled=false}};
-el('rqList').onclick=async e=>{const b=e.target.closest('button[data-no]');if(!b)return;const pin=prompt('PIN admin untuk membatalkan request ini:');if(!pin)return;
-b.disabled=true;try{const j=await impPost({action:'batalRequest',pin,no:+b.dataset.no});rqMsg(j.msg,j.ok?'okk':'err');rqLoad()}catch(err){rqMsg('Gagal terhubung: '+err.message,'err');b.disabled=false}};
+el('rqList').onclick=async e=>{const b=e.target.closest('button[data-no]');if(!b)return;const milik=!rqAdminPin&&namaSaya()&&b.dataset.nm===namaSaya();let pin='';if(!milik){pin=rqAdminPin||pinS||prompt('PIN admin untuk membatalkan request ini:');if(!pin)return}
+b.disabled=true;try{const j=await impPost(milik?{action:'batalRequestSaya',no:+b.dataset.no,nama:namaSaya()}:{action:'batalRequest',pin,no:+b.dataset.no});rqMsg(j.msg,j.ok?'okk':'err');rqLoad()}catch(err){rqMsg('Gagal terhubung: '+err.message,'err');b.disabled=false}};
 
 async function rqSetWindow(dari,sampai,tutup){if(!impNeed(impMsg3))return;
 try{const j=await impPost({action:'aturRequest',pin:el('impPin').value,dari,sampai,tutup});impMsg3(j.msg,j.ok?'okk':'err');if(j.ok){rqStatus()}}catch(e){impMsg3('Gagal terhubung: '+e.message,'err')}}
@@ -465,7 +482,7 @@ async function tulisLaporan(ExcelJS,j,INFO,pref,judul){const wb=bangunLaporan(Ex
 
 
 // ===== Edit jadwal langsung =====
-let editOn=false,editPin='',edCell=null;const pendingEdit={};
+let editOn=false,editPin='',edCell=null,swapOn=false,swapA=null;const pendingEdit={};
 const KODE_CEPAT=['CF','CG','EF','EG','CK','CL','DN','FP','X','AL'];
 function reapplyEdits(){const now=Date.now();Object.keys(pendingEdit).forEach(k=>{const e=pendingEdit[k];const p=DATA.teams[e.t];const arr=p&&p[e.n];
 if(now-e.ts>600000||!arr||DATA.dates[e.i]!==e.tgl){delete pendingEdit[k];return}
@@ -474,19 +491,19 @@ function edMsg(t,cls){const m=el('edMsg');m.textContent=t||'';m.className='impms
 el('edChips').innerHTML=KODE_CEPAT.map(k=>'<button class="install" data-k="'+k+'">'+k+'</button>').join('');
 el('edChips').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)el('edKode').value=b.dataset.k};
 el('editToggle').onclick=async()=>{
-if(editOn){editOn=false;editPin='';el('table').classList.remove('editing');el('editToggle').textContent='Mode edit (PIN)';return}
+if(editOn){editOn=false;editPin='';swapOn=false;swapA=null;el('edTukar').textContent='⇄ Tukar 2 sel';el('table').classList.remove('editing');el('editToggle').textContent='Mode edit (PIN)';return}
 if(!IMPORT_URL)return alert('URL Apps Script belum diisi di index.html (IMPORT_URL).');
-const pin=prompt('PIN admin untuk mengedit jadwal:');if(!pin)return;
+const pin=pinS||prompt('PIN admin untuk mengedit jadwal:');if(!pin)return;
 try{const j=await impPost({action:'cekPin',pin});if(!j.ok){alert(j.msg||'PIN salah.');return}editOn=true;editPin=pin;el('table').classList.add('editing');el('editToggle').textContent='Keluar mode edit'}
 catch(e){alert('Gagal terhubung: '+e.message)}};
-el('body').addEventListener('click',e=>{if(!editOn)return;const td=e.target.closest('td[data-n]');if(!td)return;
+el('body').addEventListener('click',e=>{if(!editOn)return;if(swapOn){swapKlik(e);return}const td=e.target.closest('td[data-n]');if(!td)return;
 const t=td.dataset.t,n=td.dataset.n,i=+td.dataset.i,lama=(DATA.teams[t]&&DATA.teams[t][n]&&DATA.teams[t][n][i])||'';
 edCell={t,n,i,tgl:DATA.dates[i],lama};el('edInfo').textContent=n+' · '+t.replace(/^TIM\s+/i,'')+' · '+DATA.dates[i]+(DATA.days[i]?' ('+DATA.days[i].slice(0,3)+')':'')+' · sekarang: '+(lama||'–');
 el('edKode').value=lama;edMsg('');el('edSimpan').disabled=false;el('edWrap').classList.add('open');setTimeout(()=>el('edKode').select(),50)});
 el('edBatal').onclick=()=>el('edWrap').classList.remove('open');
 el('edSimpan').onclick=async()=>{if(!edCell)return;const kode=el('edKode').value.trim().toUpperCase();if(!kode)return edMsg('Isi kode dulu. Untuk libur pakai X.','err');
 el('edSimpan').disabled=true;edMsg('Menyimpan ke spreadsheet…');
-try{const j=await impPost({action:'ubahSel',pin:editPin,tim:edCell.t,nama:edCell.n,tanggal:edCell.tgl,kode});
+try{const j=await impPost({action:'ubahSel',pin:editPin,tim:edCell.t,nama:edCell.n,tanggal:edCell.tgl,kode,wa:el('edWA').checked});
 if(!j.ok){edMsg(j.msg||'Gagal menyimpan.','err');el('edSimpan').disabled=false;return}
 const arr=DATA.teams[edCell.t][edCell.n];arr[edCell.i]=j.baru;pendingEdit[edCell.t+'|'+edCell.n+'|'+edCell.tgl]={t:edCell.t,n:edCell.n,i:edCell.i,tgl:edCell.tgl,kode:j.baru,ts:Date.now()};
 render();edMsg(j.msg,'okk');setTimeout(()=>el('edWrap').classList.remove('open'),900)}
@@ -510,4 +527,152 @@ if(!j.ok){impMsg4(j.msg,'err');return}
 impMsg4(j.msg+((j.catatan&&j.catatan.length)?'\n\nCatatan untuk dicek:\n• '+j.catatan.join('\n• '):''),'okk');
 impList()}catch(e){impMsg4('Gagal terhubung: '+e.message,'err')}finally{el('autoGo').disabled=false}}
 el('autoGo').onclick=()=>autoBuat(false);
-</script></body></html>
+</script>
+<script>
+/* ===== Putaran 4: PIN sesi, nama saya, jadwal saya, tukar shift, cek jadwal, kuota, edit lanjutan ===== */
+function namaSaya(){const v=el('rqNama')&&el('rqNama').value;if(v)return v;try{return localStorage.getItem('namaSaya')||''}catch(e){return ''}}
+function namaSimpan(n){try{n?localStorage.setItem('namaSaya',n):localStorage.removeItem('namaSaya')}catch(e){}}
+function semuaNama(){const n=[];Object.values(DATA.teams).forEach(p=>Object.keys(p).forEach(x=>{if(!n.includes(x))n.push(x)}));return n.sort((a,b)=>a.localeCompare(b))}
+function timDari(nama){return Object.keys(DATA.teams).find(t=>DATA.teams[t][nama])||null}
+function isiNama(sel){if(!sel||sel.options.length>1||!ok())return;sel.innerHTML='<option value="">Pilih nama…</option>'+semuaNama().map(x=>'<option>'+esc(x)+'</option>').join('');const n=namaSaya();if(n&&[...sel.options].some(o=>o.value===n))sel.value=n}
+let _iso=null,_isoKey='';
+function isoDates(){const key=DATA.dates.join('|');if(_iso&&_isoKey===key)return _iso;
+const t0=new Date(hariIsoJkt()+'T00:00:00Z').getTime(),bl={jan:0,feb:1,mar:2,apr:3,may:4,mei:4,jun:5,jul:6,aug:7,agu:7,sep:8,oct:9,okt:9,nov:10,dec:11,des:11},out=[];let y=null,pm=-1;
+for(const lab of DATA.dates){const m=/^\s*(\d{1,2})\s*[-\/. ]\s*([A-Za-z]{3})/.exec(String(lab));const mo=m?bl[m[2].toLowerCase()]:undefined;if(mo===undefined){out.push('');continue}const d=+m[1];
+if(y===null){const Y=new Date(t0).getUTCFullYear();let best=Y,bd=1e18;[Y-1,Y,Y+1].forEach(yy=>{const dd=Math.abs(Date.UTC(yy,mo,d)-t0);if(dd<bd){bd=dd;best=yy}});y=best}else if(mo<pm)y++;
+pm=mo;out.push(y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'))}
+_iso=out;_isoKey=key;return out}
+function pinIsi(){if(el('impPin')&&!el('impPin').value&&pinS)el('impPin').value=pinS;if(el('dlPin')&&!el('dlPin').value&&pinS)el('dlPin').value=pinS;if(el('pinLupa'))el('pinLupa').hidden=!pinS;try{impCheck();impCheckPin()}catch(e){}}
+el('pinLupa').onclick=()=>{pinSimpan('');el('impPin').value='';el('dlPin').value='';impCheck();impCheckPin()};
+el('impBtn').addEventListener('click',pinIsi);el('dlTab').addEventListener('click',pinIsi);pinIsi();
+
+/* ----- Nama saya: sinkron antar form ----- */
+const _rqNames=rqNames;rqNames=function(){_rqNames();const s=el('rqNama');if(s.options.length>1&&!s.dataset.init){s.dataset.init='1';const n=namaSaya();if(n&&[...s.options].some(o=>o.value===n))s.value=n;s.addEventListener('change',()=>{if(s.value){namaSimpan(s.value);rqLoad();renderMine();tkIsi()}})}};
+const _rqLoad=rqLoad;rqLoad=async function(){await _rqLoad();tkIsi();tukarMuat()};
+
+/* ----- Jadwal saya ----- */
+function jamDari(code){const x=INFO[code];return x?x[1]:''}
+function renderMine(){const box=el('mine');if(!box||!ok())return;
+if(!box.dataset.b){box.dataset.b='1';box.innerHTML='<h3>Jadwal saya</h3><div class="rqform"><label>Nama<select id="mineNama"><option value="">Pilih nama…</option></select></label></div><div id="mineBody"></div>';
+el('mineNama').onchange=()=>{namaSimpan(el('mineNama').value);if(el('rqNama').value!==el('mineNama').value)el('rqNama').value=el('mineNama').value;renderMine()}}
+const sel=el('mineNama');if(sel.options.length<=1)isiNama(sel);else if(sel.value!==namaSaya()&&namaSaya()&&[...sel.options].some(o=>o.value===namaSaya()))sel.value=namaSaya();
+const nama=sel.value,body=el('mineBody');if(!nama){body.innerHTML='<div class="sub">Pilih namamu sekali, nanti diingat di perangkat ini. Jadwal pribadi, shift besok, dan sisa libur langsung tampil di sini.</div>';return}
+const t=timDari(nama);if(!t){body.innerHTML='<div class="sub">Nama tidak ada di jadwal periode ini.</div>';return}
+const arr=DATA.teams[t][nama],n=DATA.dates.length,iso=isoDates(),hari=hariIsoJkt();
+const baris=(lab,i)=>{if(i<0||i>=n)return '';const c=cell(arr[i]),x=INFO[c.code];return '<div class="mrow"><span class="sub" style="min-width:74px">'+lab+'</span><b>'+(DATA.days[i]?FULL[DATA.days[i]]+', ':'')+esc(DATA.dates[i])+'</b>'+(x?'<span class="badge '+x[0]+'">'+c.code+'</span><span class="sub">'+x[1]+'</span>':'<span class="sub">'+(c.code?esc(c.code):'–')+'</span>')+(c.to?'<span class="tag">backup ke '+esc(short(teamOf(c.to)||c.to))+'</span>':'')+(c.note?'<span class="evt">⚡ '+esc(c.note)+'</span>':'')+'</div>'};
+const ti=iso.indexOf(hari);const sama=ti===index;
+let h='<div class="sub">'+esc(short(t))+'</div>'+baris(sama?'Hari ini':'Dipilih',index)+baris(sama?'Besok':'Berikutnya',index+1);
+let masuk=0,off=0,cuti=0,pendek=0;arr.slice(0,n).forEach(v=>{const c=cell(v).code,x=INFO[c];if(!x)return;if(x[0]==='off')off++;else if(x[0]==='cuti')cuti++;else{masuk++;if(c==='EF'||c==='EG'||c==='FP')pendek++}});
+const sisa=arr.slice(Math.max(0,ti<0?0:ti),n).filter(v=>{const x=INFO[cell(v).code];return x&&x[0]==='off'}).length;
+h+='<div class="mstat"><span>Masuk '+masuk+'</span><span>Off '+off+'</span><span>Cuti '+cuti+'</span><span>Jam pendek '+pendek+'</span>'+(ti>=0?'<span>Sisa off '+sisa+'</span>':'')+'</div>';
+let strip='';for(let i=Math.max(0,index);i<Math.min(n,index+10);i++){const c=cell(arr[i]),x=INFO[c.code];strip+='<div class="mchip badge '+(x?x[0]:'')+'" style="border-radius:8px"><small>'+(DATA.days[i]?FULL[DATA.days[i]].slice(0,3):'')+' '+esc(String(DATA.dates[i]).replace(/-.*/,''))+'</small>'+(c.code||'–')+'</div>'}
+h+='<div class="mstrip">'+strip+'</div><div class="impbtns"><button class="install" id="mineIcs">Tambahkan ke kalender HP (.ics)</button></div>';
+body.innerHTML=h;el('mineIcs').onclick=()=>icsUnduh(nama,t)}
+function icsUnduh(nama,t){const arr=DATA.teams[t][nama],iso=isoDates(),L=[],pad=x=>String(x).padStart(2,'0'),now=new Date();
+const utc=ms=>{const d=new Date(ms);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z'};
+const stamp=utc(now.getTime()),esk=x=>String(x).replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+L.push('BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jadwal Fantastic 4//ID','CALSCALE:GREGORIAN','X-WR-CALNAME:Jadwal '+esk(nama));let jml=0;
+arr.slice(0,DATA.dates.length).forEach((v,i)=>{const c=cell(v),d=iso[i];if(!d||!c.code)return;const x=INFO[c.code];if(!x||x[0]==='off')return;
+const uid='f4-'+d+'-'+nama.replace(/\W/g,'')+'@jadwal';const ju=(c.to?' (backup ke '+(short(teamOf(c.to)||c.to))+')':'');
+if(x[0]==='cuti'){const nx=new Date(Date.parse(d+'T00:00:00Z')+86400000);L.push('BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d.replace(/-/g,''),'DTEND;VALUE=DATE:'+nx.toISOString().slice(0,10).replace(/-/g,''),'SUMMARY:Cuti','END:VEVENT');jml++;return}
+const m=/^(\d\d):(\d\d)\D+(\d\d):(\d\d)$/.exec(x[1]);if(!m)return;const base=Date.parse(d+'T00:00:00Z')-7*3600000;
+const a=base+(+m[1]*60+ +m[2])*60000,b=base+(+m[3]*60+ +m[4])*60000;
+L.push('BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+stamp,'DTSTART:'+utc(a),'DTEND:'+utc(b),'SUMMARY:'+esk('Shift '+c.code+ju+' · '+short(t)),'DESCRIPTION:'+esk(x[1]+(c.note?' · '+c.note:'')),'BEGIN:VALARM','TRIGGER:-PT60M','ACTION:DISPLAY','DESCRIPTION:Shift '+esk(c.code)+' satu jam lagi','END:VALARM','END:VEVENT');jml++});
+L.push('END:VCALENDAR');if(!jml){alert('Tidak ada shift kerja yang bisa dimasukkan ke kalender.');return}
+const blob=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(blob),a2=document.createElement('a');a2.href=u;a2.download='Jadwal_'+nama.replace(/\W+/g,'_')+'.ics';document.body.appendChild(a2);a2.click();setTimeout(()=>{a2.remove();URL.revokeObjectURL(u)},500)}
+
+/* ----- Cek jadwal ----- */
+const CK_NAMA={kurang:'Shift kurang dari kebutuhan','malam-pagi':'Siang langsung pagi besoknya',beruntun:'Masuk terlalu lama berturut-turut',ppm:'PPM melebihi batas bulanan'};
+function ckTampil(judul,j){el('ckJudul').textContent=judul;const b=el('ckBody');
+if(!j||!j.ok){b.innerHTML='<div class="impmsg err">'+esc((j&&j.msg)||'Gagal memeriksa.')+'</div>'}
+else if(!j.jumlah){b.innerHTML='<div class="impmsg okk">✅ Tidak ada temuan. Jadwal sesuai aturan yang dicek.</div>'}
+else{const g={};j.temuan.forEach(x=>(g[x.jenis]=g[x.jenis]||[]).push(x.pesan));
+b.innerHTML='<div class="sub">'+j.jumlah+' temuan. Ini peringatan untuk dilihat, bukan larangan: jadwal tetap bisa disimpan atau diaktifkan.</div>'+Object.keys(g).map(k=>'<h4>'+esc(CK_NAMA[k]||k)+' ('+(j.ringkas[k]||g[k].length)+')</h4><ul>'+g[k].map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>').join('')+(j.terpotong?'<div class="sub">Hanya 60 temuan pertama yang ditampilkan.</div>':'')}
+el('ckWrap').classList.add('open')}
+async function ckJalan(judul,body){el('ckJudul').textContent=judul;el('ckBody').innerHTML='<div class="sub">Memeriksa…</div>';el('ckWrap').classList.add('open');
+try{ckTampil(judul,await impPost(body))}catch(e){ckTampil(judul,{ok:false,msg:'Gagal terhubung: '+e.message})}}
+el('ckTutup').onclick=()=>el('ckWrap').classList.remove('open');
+const _impCheck=impCheck;impCheck=function(){_impCheck();el('impCek').disabled=!imp||imp.bad||!el('impPin').value};
+el('impCek').onclick=()=>{if(!imp)return;const sel=[...document.querySelectorAll('#impMap select')];
+ckJalan('Cek jadwal dari Excel',{action:'cekJadwal',pin:el('impPin').value,dates:imp.dates,days:imp.days,teams:imp.blocks.map((b,i)=>({name:(sel[i]&&sel[i].value)||('TIM '+(b.title||'X').toUpperCase()),people:b.people}))})};
+const _drafClick=el('impDrafs').onclick;
+el('impDrafs').addEventListener('click',e=>{const b=e.target.closest('button[data-act="cek"]');if(!b)return;e.stopImmediatePropagation();const nama=b.closest('.impdraf').dataset.n;ckJalan('Cek jadwal '+(nama||'berjalan'),{action:'cekJadwal',pin:el('impPin').value,nama})},true);
+const _impList=impList;impList=async function(){await _impList();document.querySelectorAll('#impDrafs .impdraf').forEach(r=>{if(r.querySelector('[data-act="cek"]'))return;const x=r.querySelector('[data-act="xls"]');if(x)x.insertAdjacentHTML('beforebegin','<button class="install" data-act="cek">Cek</button>')})};
+
+/* ----- Edit lanjutan: urungkan + tukar 2 sel + cek ----- */
+function edBar(t,cls){const m=el('edBarMsg');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
+el('edCek').onclick=()=>ckJalan('Cek jadwal berjalan',{action:'cekJadwal',pin:editPin});
+function setSel(t,n,i,kode){const arr=DATA.teams[t]&&DATA.teams[t][n];if(!arr)return;arr[i]=kode;pendingEdit[t+'|'+n+'|'+DATA.dates[i]]={t,n,i,tgl:DATA.dates[i],kode,ts:Date.now()}}
+el('edTukar').onclick=()=>{swapOn=!swapOn;swapA=null;document.querySelectorAll('td.swapsel').forEach(x=>x.classList.remove('swapsel'));el('edTukar').textContent=swapOn?'✖ Batal tukar':'⇄ Tukar 2 sel';edBar(swapOn?'Klik sel orang pertama, lalu sel orang kedua di tanggal yang sama (satu tim).':'')};
+async function swapKlik(e){const td=e.target.closest('td[data-n]');if(!td)return;const t=td.dataset.t,n=td.dataset.n,i=+td.dataset.i;
+if(!swapA){swapA={t,n,i,td};td.classList.add('swapsel');edBar('Pilih orang kedua di tanggal '+DATA.dates[i]+' (tim '+short(t)+').');return}
+if(swapA.t!==t||swapA.i!==i||swapA.n===n){edBar('Harus orang lain di tim dan tanggal yang sama. Pilih ulang sel kedua.','err');return}
+const A=swapA,ca=DATA.teams[t][A.n][i]||'–',cb=DATA.teams[t][n][i]||'–';
+if(!confirm('Tukar '+A.n+' ('+ca+') dengan '+n+' ('+cb+') tanggal '+DATA.dates[i]+'?'+(el('edWA').checked?'\nPemberitahuan WhatsApp akan dikirim ke grup.':'')))return;
+edBar('Menukar…');
+try{const j=await impPost({action:'tukarSel',pin:editPin,tim:t,nama1:A.n,nama2:n,tanggal:DATA.dates[i],wa:el('edWA').checked});
+if(!j.ok){edBar(j.msg||'Gagal menukar.','err');return}
+setSel(t,A.n,i,j.a);setSel(t,n,i,j.b);edBar(j.msg,'okk');swapOn=false;swapA=null;el('edTukar').textContent='⇄ Tukar 2 sel';render()}
+catch(err){edBar('Gagal terhubung: '+err.message,'err')}}
+el('edUrung').onclick=async()=>{edBar('Memeriksa riwayat…');
+try{const r=await impPost({action:'riwayatUbah',pin:editPin});if(!r.ok||!r.bisaUrung){edBar('Belum ada perubahan yang bisa diurungkan.','err');return}
+const k=r.list.findIndex(x=>x.status===''||x.status==='Tukar');const first=r.list[k],grp=[first];
+if(first.status==='Tukar'){const nx=r.list[k+1];if(nx&&nx.status==='Tukar'&&nx.tanggal===first.tanggal)grp.push(nx)}
+if(!confirm('Urungkan perubahan terakhir?\n'+grp.map(x=>x.nama+' '+x.tanggal+': '+(x.baru||'(kosong)')+' → '+(x.lama||'(kosong)')).join('\n')+(el('edWA').checked?'\nPemberitahuan WhatsApp akan dikirim ke grup.':'')))return edBar('');
+const j=await impPost({action:'urungkanUbah',pin:editPin,wa:el('edWA').checked});
+if(!j.ok){edBar(j.msg||'Gagal mengurungkan.','err');return}
+grp.forEach(x=>{const tt=Object.keys(DATA.teams).find(q=>q.replace(/^TIM\s+/i,'')===String(x.tim).replace(/^TIM\s+/i,'')&&DATA.teams[q][x.nama]);const ii=DATA.dates.findIndex(d=>d===x.tanggal);if(tt&&ii>=0)setSel(tt,x.nama,ii,x.lama)});
+edBar(j.msg,'okk');render()}catch(err){edBar('Gagal terhubung: '+err.message,'err')}};
+
+/* ----- Tukar shift antar staff ----- */
+function tkMsg(t,cls){const m=el('tkMsg');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
+function tkIsi(){const sn=el('tkNama');if(!ok())return;if(sn.options.length<=1){isiNama(sn)}else if(namaSaya()&&sn.value!==namaSaya()&&[...sn.options].some(o=>o.value===namaSaya()))sn.value=namaSaya();
+const iso=isoDates(),h=hariIsoJkt(),aw=iso.find(x=>x&&x>=h)||iso[0],ak=iso.filter(Boolean).slice(-1)[0];const d=el('tkTgl');if(aw)d.min=aw;if(ak)d.max=ak;tkTeman()}
+function tkTeman(){const n=el('tkNama').value,d=el('tkTgl').value,st=el('tkTeman'),iso=isoDates(),i=iso.indexOf(d);const prev=st.value;
+if(!n||!d){st.innerHTML='<option value="">Pilih nama dan tanggal dulu</option>';el('tkInfo').textContent='';return}
+if(i<0){st.innerHTML='<option value="">Tanggal di luar periode berjalan</option>';el('tkInfo').textContent='Tukar shift hanya untuk tanggal di periode yang sedang berjalan ('+DATA.dates[0]+' – '+DATA.dates.at(-1)+').';return}
+const t=timDari(n);if(!t){st.innerHTML='<option value="">Nama tidak ada di jadwal</option>';return}
+const mine=cell(DATA.teams[t][n][i]).code||'–';
+const opt=Object.keys(DATA.teams[t]).filter(x=>x!==n).map(x=>{const c=cell(DATA.teams[t][x][i]).code;return{x,c}}).filter(o=>o.c&&o.c!==cell(DATA.teams[t][n][i]).code);
+st.innerHTML='<option value="">Pilih teman…</option>'+opt.map(o=>'<option value="'+esc(o.x)+'">'+esc(o.x)+' ('+esc(o.c)+')</option>').join('');if(opt.some(o=>o.x===prev))st.value=prev;
+el('tkInfo').textContent='Kodemu di '+DATA.dates[i]+': '+mine+'. Hanya teman satu tim '+short(t)+' dengan kode berbeda yang bisa dipilih.'}
+el('tkNama').onchange=()=>{if(el('tkNama').value){namaSimpan(el('tkNama').value);if(el('rqNama').value!==el('tkNama').value)el('rqNama').value=el('tkNama').value;renderMine()}tkTeman();tukarMuat()};
+el('tkTgl').onchange=tkTeman;
+el('tkKirim').onclick=async()=>{const p=el('tkNama').value,t=el('tkTeman').value,d=el('tkTgl').value;if(!p)return tkMsg('Pilih namamu dulu.','err');if(!d)return tkMsg('Pilih tanggal.','err');if(!t)return tkMsg('Pilih teman.','err');
+el('tkKirim').disabled=true;tkMsg('Mengirim…');
+try{const j=await impPost({action:'tukarAjukan',pemohon:p,teman:t,tanggal:d});tkMsg(j.msg,j.ok?'okk':'err');if(j.ok){el('tkTeman').value='';tukarMuat()}}
+catch(e){tkMsg('Gagal terhubung: '+e.message,'err')}finally{el('tkKirim').disabled=false}};
+function tkCode(c){const x=INFO[cell(c).code];return '<span class="badge '+(x?x[0]:'')+'">'+esc(cell(c).code||'–')+'</span>'}
+function tkRow(r,peran){const aksi=[];
+if(peran==='admin'){if(r.status==='Disetujui teman')aksi.push('<button class="install" data-a="terap" data-no="'+r.no+'">Terapkan</button>');if(r.status==='Disetujui teman'||r.status==='Menunggu teman')aksi.push('<button class="install" data-a="tolak" data-no="'+r.no+'">Tolak</button>')}
+else{if(r.teman===namaSaya()&&r.status==='Menunggu teman'){aksi.push('<button class="install" data-a="ya" data-no="'+r.no+'">Setuju</button>','<button class="install" data-a="tidak" data-no="'+r.no+'">Tolak</button>')}
+if(r.pemohon===namaSaya()&&(r.status==='Menunggu teman'||r.status==='Disetujui teman'))aksi.push('<button class="install" data-a="batal" data-no="'+r.no+'">Batalkan</button>')}
+return '<div class="rqrow"><b>'+esc(r.pemohon)+'</b>'+tkCode(r.kodeP)+'<span>⇄</span><b>'+esc(r.teman)+'</b>'+tkCode(r.kodeT)+'<span>'+esc(tglId(r.tanggal))+'</span><span class="sub">'+esc(r.status)+(r.catatan?' · '+esc(r.catatan):'')+'</span>'+aksi.join('')+'</div>'}
+let tkTok=0;
+async function tukarMuat(){if(!IMPORT_URL||!ok())return;const tok=++tkTok,n=namaSaya();
+try{if(n){const j=await impPost({action:'tukarDaftar',nama:n});if(tok!==tkTok)return;el('tkList').innerHTML=j.list&&j.list.length?j.list.map(r=>tkRow(r,'staff')).join(''):'<div class="sub">Belum ada permintaan tukar untuk '+esc(n)+'.</div>'}else el('tkList').innerHTML='<div class="sub">Pilih namamu dulu.</div>';
+const pin=pinS||rqAdminPin;if(pin){const a=await impPost({action:'tukarDaftar',pin});if(tok!==tkTok)return;if(a.admin){const w=a.list.filter(r=>r.status==='Disetujui teman'||r.status==='Menunggu teman');el('tkAdminBox').hidden=false;el('tkAdmin').innerHTML=w.length?w.map(r=>tkRow(r,'admin')).join(''):'<div class="sub">Tidak ada permintaan yang menunggu.</div>'}else el('tkAdminBox').hidden=true}else el('tkAdminBox').hidden=true}
+catch(e){}}
+async function tkAksi(e,peran){const b=e.target.closest('button[data-a]');if(!b)return;const no=+b.dataset.no,a=b.dataset.a;b.disabled=true;let body;
+if(peran==='admin'){const pin=pinS||rqAdminPin||prompt('PIN admin:');if(!pin){b.disabled=false;return}
+if(a==='terap'){if(!confirm('Terapkan tukar shift ini ke jadwal berjalan?\nPemberitahuan WhatsApp akan dikirim ke grup.')){b.disabled=false;return}body={action:'tukarTerapkan',pin,no}}
+else{const cat=prompt('Alasan menolak (boleh kosong):')||'';body={action:'tukarTolak',pin,no,catatan:cat}}}
+else body=a==='ya'?{action:'tukarJawab',no,nama:namaSaya(),setuju:true}:a==='tidak'?{action:'tukarJawab',no,nama:namaSaya(),setuju:false}:{action:'tukarBatal',no,nama:namaSaya()};
+try{const j=await impPost(body);tkMsg(j.msg,j.ok?'okk':'err');if(j.ok&&a==='terap')setTimeout(sync,4000);tukarMuat()}catch(err){tkMsg('Gagal terhubung: '+err.message,'err');b.disabled=false}}
+el('tkList').onclick=e=>tkAksi(e,'staff');el('tkAdmin').onclick=e=>tkAksi(e,'admin');
+
+/* ----- Kuota Off per tim ----- */
+function impMsg6(t,cls){const m=el('impMsg6');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
+el('impRefresh').onclick=impList;
+el('kuotaMuat').onclick=async()=>{if(!impNeed(impMsg6))return;impMsg6('Memuat…');
+try{const j=await impPost({action:'kuotaGet',pin:el('impPin').value});if(!j.ok){impMsg6(j.msg||'Gagal memuat.','err');return}
+el('kuotaBox').innerHTML=j.tim.map(t=>'<label>'+esc(t.tim)+' ('+t.jumlah+' orang)<input type="number" min="1" max="50" step="1" data-t="'+esc(t.tim)+'" value="'+(t.diatur||'')+'" placeholder="otomatis: '+t.bawaanBiasa+' / '+t.bawaanAkhir+'"></label>').join('');
+impMsg6('Kolom kosong memakai hitungan otomatis (angka di dalam kolom = hari biasa / akhir pekan).','okk')}catch(e){impMsg6('Gagal terhubung: '+e.message,'err')}};
+el('kuotaSimpan').onclick=async()=>{if(!impNeed(impMsg6))return;const inp=[...document.querySelectorAll('#kuotaBox input')];if(!inp.length)return impMsg6('Klik "Muat kuota" dulu.','err');
+const kuota={};inp.forEach(i=>{kuota[i.dataset.t]=i.value===''?'':+i.value});impMsg6('Menyimpan…');
+try{const j=await impPost({action:'kuotaSimpan',pin:el('impPin').value,kuota});impMsg6(j.msg,j.ok?'okk':'err')}catch(e){impMsg6('Gagal terhubung: '+e.message,'err')}};
+
+const _sync=sync;sync=async function(){await _sync();renderMine();tkIsi()};
+renderMine();
+</script>
+</body></html>
