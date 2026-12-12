@@ -162,7 +162,7 @@ main{padding-top:14px}
 <div class="impmsg err" id="reqLock" hidden></div>
 <div class="rqform"><label>Nama<select id="rqNama"><option value="">Pilih nama…</option></select></label><label>Jenis<select id="rqJenis"><option value="OFF">Off (libur) → X</option><option value="CUTI">Cuti → AL</option><option value="CF">CF · 06:00–14:00</option><option value="CG">CG · 07:00–15:00</option><option value="EF">EF · 06:00–12:00</option><option value="EG">EG · 07:00–13:00</option><option value="CK">CK · 11:00–19:00</option><option value="CL">CL · 12:00–20:00</option></select></label><label>Dari tanggal<input type="date" id="rqDari"></label><label>Sampai tanggal<input type="date" id="rqSampai"></label></div>
 <button class="install" id="rqKirim">Kirim request</button><div class="impmsg" id="rqMsg"></div></div>
-<div class="team" style="margin-top:18px"><h3>Request masuk</h3><div id="rqList"><div class="sub">Memuat…</div></div></div></section><section class="view" id="dlView"><div class="team"><h3>Download jadwal</h3><div class="sub">Unduh jadwal periode berjalan atau arsip periode lalu ke file Excel (.xlsx). Perlu PIN admin.</div><div class="rqform"><label>PIN<input type="password" id="dlPin" autocomplete="off"></label><label>Periode<select id="dlPeriode"><option value="">Klik “Muat daftar periode” dulu</option></select></label></div><div class="impbtns"><button class="install" id="dlMuat">Muat daftar periode</button><button class="install" id="dlUnduh" disabled>Unduh Excel</button></div><div class="impmsg" id="dlMsg"></div></div></section></main><footer>Kode shift — CF 06:00–14:00 · CG 07:00–15:00 · EF 06:00–12:00 · EG 07:00–13:00 · CK 11:00–19:00 · CL 12:00–20:00 · DN 14:30–22:30 · FP 16:30–22:30 · AL cuti · X libur · DN&gt;FC = shift DN, hari itu backup di FC · CF#FIREDRILL = shift CF, hari itu ada kegiatan Fire Drill</footer>
+<div class="team" style="margin-top:18px"><h3>Request masuk</h3><div id="rqList"><div class="sub">Memuat…</div></div></div></section><section class="view" id="dlView"><div class="team"><h3>Download jadwal</h3><div class="sub">Unduh laporan jadwal periode berjalan atau arsip periode lalu ke file Excel (.xlsx): satu sheet Rekap semua staff dan satu sheet per tim, berwarna, siap cetak A4 landscape. Perlu PIN admin.</div><div class="rqform"><label>PIN<input type="password" id="dlPin" autocomplete="off"></label><label>Periode<select id="dlPeriode"><option value="">Klik “Muat daftar periode” dulu</option></select></label></div><div class="impbtns"><button class="install" id="dlMuat">Muat daftar periode</button><button class="install" id="dlUnduh" disabled>Unduh Excel</button></div><div class="impmsg" id="dlMsg"></div></div></section></main><footer>Kode shift — CF 06:00–14:00 · CG 07:00–15:00 · EF 06:00–12:00 · EG 07:00–13:00 · CK 11:00–19:00 · CL 12:00–20:00 · DN 14:30–22:30 · FP 16:30–22:30 · AL cuti · X libur · DN&gt;FC = shift DN, hari itu backup di FC · CF#FIREDRILL = shift CF, hari itu ada kegiatan Fire Drill</footer>
 <div id="edWrap" role="dialog" aria-modal="true"><div id="edBox"><h2>Ubah jadwal</h2><div class="sub" id="edInfo"></div><label for="edKode">Kode baru</label><input id="edKode" autocomplete="off" maxlength="40" placeholder="CF, X, AL, DN&gt;FC, CF#FIREDRILL"><div class="edchips" id="edChips"></div><div class="impmsg" id="edMsg"></div><div class="impbtns"><button class="install" id="edBatal">Batal</button><button class="install" id="edSimpan">Simpan</button></div></div></div>
 <div id="impWrap" role="dialog" aria-modal="true" aria-labelledby="impTitle"><div id="impBox"><h2 id="impTitle">Import jadwal dari Excel</h2>
 <label for="impPin">PIN</label><input type="password" id="impPin" autocomplete="off">
@@ -396,11 +396,73 @@ j.arsip.filter(a=>a.terbaca).forEach(a=>o.push('<option value="'+esc(a.nama)+'">
 el('dlPeriode').innerHTML=o.join('')||'<option value="">Belum ada jadwal</option>';el('dlUnduh').disabled=!o.length;
 dlMsg(o.length?'Pilih periode lalu klik Unduh Excel. '+(j.arsip.length?'':'Belum ada arsip: arsip dibuat saat kamu mengaktifkan draf baru.'):'Belum ada jadwal.','okk')}
 catch(e){dlMsg('Gagal terhubung: '+e.message,'err')}finally{el('dlMuat').disabled=false}};
-el('dlUnduh').onclick=async()=>{if(!dlNeed())return;if(typeof XLSX==='undefined'){dlMsg('Pustaka Excel belum termuat. Periksa koneksi internet lalu coba lagi.','err');return}
-const v=el('dlPeriode').value;if(!v)return;const nama=v==='__aktif__'?'':v;el('dlUnduh').disabled=true;dlMsg('Menyiapkan file Excel…');
-try{const j=await impPost({action:'ambilJadwal',pin:el('dlPin').value,nama});if(!j.ok){dlMsg(j.msg||'Gagal mengambil jadwal.','err');return}
-const fn=tulisXlsx(j,nama?'Arsip_':'');dlMsg('File '+fn+' diunduh.','okk')}
-catch(e){dlMsg('Gagal terhubung: '+e.message,'err')}finally{el('dlUnduh').disabled=false}};
+function muatExcelJS(){return window.ExcelJS?Promise.resolve():new Promise((ok,gagal)=>{const x=document.createElement('script');x.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';x.onload=()=>window.ExcelJS?ok():gagal(Error('pustaka tidak termuat'));x.onerror=()=>gagal(Error('tidak bisa mengunduh pustaka Excel'));document.head.appendChild(x)})}
+el('dlUnduh').onclick=async()=>{if(!dlNeed())return;
+const v=el('dlPeriode').value;if(!v)return;const nama=v==='__aktif__'?'':v;el('dlUnduh').disabled=true;dlMsg('Menyiapkan laporan Excel…');
+try{await muatExcelJS();const j=await impPost({action:'ambilJadwal',pin:el('dlPin').value,nama});if(!j.ok){dlMsg(j.msg||'Gagal mengambil jadwal.','err');return}
+const r=await tulisLaporan(window.ExcelJS,j,INFO,nama?'Arsip_':'','JADWAL SHIFT FANTASTIC 4');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=r.fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+dlMsg('File '+r.fn+' diunduh.','okk')}
+catch(e){dlMsg('Gagal: '+e.message,'err')}finally{el('dlUnduh').disabled=false}};
+// ===== Laporan Excel (ExcelJS) =====
+const LAP_WARNA={pagi:'FFE699',middle:'BDD7EE',siang:'D9C8F0',off:'D9D9D9',cuti:'F8CBAD'};
+const LAP_GRUP={CF:'pagi',CG:'pagi',EF:'pagi',EG:'pagi',CK:'middle',CL:'middle',DN:'siang',FP:'siang',X:'off',AL:'cuti'};
+const LAP_NAMA={pagi:'Pagi',middle:'Middle',siang:'Siang',off:'Off (libur)',cuti:'Cuti'};
+const LAP_PENDEK=['EF','EG','FP'];
+function lapKode(v){let t=String(v||'').toUpperCase().trim();let i=t.indexOf('#');if(i>=0)t=t.slice(0,i);i=t.indexOf('>');if(i>=0)t=t.slice(0,i);return t}
+function lapNamaSheet(t,dipakai){let n=String(t).replace(/^TIM\s+/i,'').replace(/[:\\\/?*\[\]]/g,' ').trim().slice(0,28)||'Tim';let k=n,c=2;while(dipakai.has(k.toLowerCase()))k=n.slice(0,26)+' '+(c++);dipakai.add(k.toLowerCase());return k}
+function lapHitung(codes){const r={pagi:0,middle:0,siang:0,off:0,cuti:0,pendek:0};codes.forEach(v=>{const k=lapKode(v),g=LAP_GRUP[k];if(g)r[g]++;if(LAP_PENDEK.includes(k))r.pendek++});r.masuk=r.pagi+r.middle+r.siang;return r}
+function lapAtas(ws,judul,sub,lebar){ws.mergeCells(1,1,1,lebar);ws.getCell(1,1).value=judul;ws.getCell(1,1).font={bold:true,size:16,color:{argb:'FF111A4A'}};ws.getCell(1,1).alignment={vertical:'middle'};ws.getRow(1).height=26;
+ws.mergeCells(2,1,2,lebar);ws.getCell(2,1).value=sub;ws.getCell(2,1).font={bold:true,size:11};
+ws.mergeCells(3,1,3,lebar);ws.getCell(3,1).value='Dicetak: '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});ws.getCell(3,1).font={size:9,italic:true,color:{argb:'FF666666'}}}
+const LAP_TEPI={top:{style:'thin',color:{argb:'FF8A8A8A'}},left:{style:'thin',color:{argb:'FF8A8A8A'}},bottom:{style:'thin',color:{argb:'FF8A8A8A'}},right:{style:'thin',color:{argb:'FF8A8A8A'}}};
+function lapSel(c,o){o=o||{};c.border=LAP_TEPI;c.alignment={horizontal:o.kiri?'left':'center',vertical:'middle',wrapText:!!o.wrap};if(o.bold)c.font={bold:true,size:o.size||10,color:o.warnaFont?{argb:o.warnaFont}:undefined};else c.font={size:o.size||10};if(o.warna)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+o.warna}}}
+function lapKeterangan(ws,baris,lebar,INFO){ws.getCell(baris,1).value='Keterangan kode shift';ws.getCell(baris,1).font={bold:true,size:10};baris++;
+const per=Math.max(1,Math.floor((lebar-1)/4));let kol=1,b=baris;Object.keys(INFO).forEach(k=>{const g=LAP_GRUP[k];const c=ws.getCell(b,kol);c.value=k;lapSel(c,{bold:true,warna:LAP_WARNA[g]||'FFFFFF'});
+ws.mergeCells(b,kol+1,b,kol+3);const d=ws.getCell(b,kol+1);d.value=(LAP_NAMA[g]||'')+(INFO[k][1]&&g!=='off'&&g!=='cuti'?' '+INFO[k][1]:'');d.font={size:9};d.alignment={vertical:'middle'};
+kol+=5;if(kol+3>lebar){kol=1;b++}});return b+1}
+function bangunLaporan(ExcelJS,j,INFO,judul){
+const wb=new ExcelJS.Workbook();wb.creator='Jadwal Fantastic 4';wb.created=new Date();
+const nTgl=j.dates.length,periode=j.dates[0]+' s.d. '+j.dates[nTgl-1],tims=Object.keys(j.teams),dipakai=new Set(['rekap']);
+const sheets=tims.map(t=>({t,nama:lapNamaSheet(t,dipakai)}));
+// --- Rekap semua orang ---
+const rk=wb.addWorksheet('Rekap',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}}});
+const kolR=['No','Nama','Tim','Pagi','Middle','Siang','Total masuk','Off','Cuti','Jam pendek'];
+lapAtas(rk,judul,'REKAP KEHADIRAN SEMUA STAFF · Periode '+periode,kolR.length);
+const hr=5;kolR.forEach((h,i)=>{const c=rk.getCell(hr,i+1);c.value=h;lapSel(c,{bold:true,warna:'111A4A',warnaFont:'FFFFFFFF',wrap:true})});rk.getRow(hr).height=30;
+const lebarR=[5,20,16,9,9,9,12,9,9,11];lebarR.forEach((w,i)=>rk.getColumn(i+1).width=w);
+let r=hr+1,no=1;const tot={pagi:0,middle:0,siang:0,masuk:0,off:0,cuti:0,pendek:0};
+sheets.forEach(({t})=>{const sub={pagi:0,middle:0,siang:0,masuk:0,off:0,cuti:0,pendek:0};
+Object.keys(j.teams[t]).forEach(n=>{const h=lapHitung(j.teams[t][n]);const v=[no++,n,t.replace(/^TIM\s+/i,''),h.pagi,h.middle,h.siang,h.masuk,h.off,h.cuti,h.pendek];
+v.forEach((x,i)=>{const c=rk.getCell(r,i+1);c.value=x;lapSel(c,{kiri:i===1||i===2,bold:i===6,warna:r%2?'FFFFFF':'F5F7FB'})});
+Object.keys(sub).forEach(k=>{sub[k]+=h[k];tot[k]+=h[k]});r++});
+const v=['','Subtotal '+t.replace(/^TIM\s+/i,''),'',sub.pagi,sub.middle,sub.siang,sub.masuk,sub.off,sub.cuti,sub.pendek];
+v.forEach((x,i)=>{const c=rk.getCell(r,i+1);c.value=x;lapSel(c,{kiri:i===1,bold:true,warna:'FFF0B8'})});r++});
+const v=['','TOTAL SEMUA TIM','',tot.pagi,tot.middle,tot.siang,tot.masuk,tot.off,tot.cuti,tot.pendek];
+v.forEach((x,i)=>{const c=rk.getCell(r,i+1);c.value=x;lapSel(c,{kiri:i===1,bold:true,warna:'111A4A',warnaFont:'FFFFFFFF'})});r+=2;
+rk.getCell(r,1).value='Pagi = CF/CG/EF/EG · Middle = CK/CL · Siang = DN/FP · Jam pendek = EF/EG/FP (dihitung juga sebagai masuk). Kode backup (mis. DN>FC) dihitung sesuai kode dasarnya.';rk.getCell(r,1).font={size:9,italic:true};
+rk.views=[{state:'frozen',ySplit:hr}];rk.pageSetup.printTitlesRow=hr+':'+hr;
+// --- Satu sheet per tim ---
+sheets.forEach(({t,nama})=>{const ws=wb.addWorksheet(nama,{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3}}});
+const lebar=1+nTgl+5;lapAtas(ws,judul,t+' · Periode '+periode,lebar);
+const h1=5,h2=6;ws.getColumn(1).width=18;for(let i=0;i<nTgl;i++)ws.getColumn(2+i).width=5.6;for(let i=0;i<5;i++)ws.getColumn(2+nTgl+i).width=8.5;
+const ck=ws.getCell(h1,1);ck.value='Nama';ws.mergeCells(h1,1,h2,1);lapSel(ck,{bold:true,warna:'111A4A',warnaFont:'FFFFFFFF'});
+for(let i=0;i<nTgl;i++){const hr_=String(j.days[i]||'').toUpperCase(),akhir=hr_==='SABTU'||hr_==='MINGGU';const a=ws.getCell(h1,2+i),b=ws.getCell(h2,2+i);
+const lb=String(j.dates[i]).split('-');a.value=lb[0]+(lb[1]?'\n'+lb[1]:'');b.value=hr_?hr_.slice(0,3):'';
+lapSel(a,{bold:true,size:9,wrap:true,warna:akhir?'C00000':'111A4A',warnaFont:'FFFFFFFF'});lapSel(b,{bold:true,size:8,warna:akhir?'C00000':'111A4A',warnaFont:'FFFFFFFF'})}
+ws.getRow(h1).height=28;
+['Masuk','Off','Cuti','Pendek','Total hari'].forEach((x,i)=>{const c=ws.getCell(h1,2+nTgl+i);c.value=x;ws.mergeCells(h1,2+nTgl+i,h2,2+nTgl+i);lapSel(c,{bold:true,size:9,wrap:true,warna:'7F6000',warnaFont:'FFFFFFFF'})});
+const catatan=[];let rr=h2+1;Object.keys(j.teams[t]).forEach(n=>{const c0=ws.getCell(rr,1);c0.value=n;lapSel(c0,{kiri:true,bold:true});
+const codes=j.teams[t][n].slice(0,nTgl);for(let i=0;i<nTgl;i++){const raw=codes[i]||'',k=lapKode(raw),g=LAP_GRUP[k];const c=ws.getCell(rr,2+i);
+const ip=raw.indexOf('#');let tampil=raw;if(ip>=0){tampil=k+'*';const keg=raw.slice(ip+1).split('>')[0].replace(/_/g,' ').trim();c.note=keg;catatan.push(n+' · '+j.dates[i]+' · '+k+': '+keg)}
+c.value=tampil;lapSel(c,{bold:true,size:tampil.length>3?8:10,warna:g?LAP_WARNA[g]:undefined})}
+const h=lapHitung(codes);[h.masuk,h.off,h.cuti,h.pendek,nTgl].forEach((x,i)=>{const c=ws.getCell(rr,2+nTgl+i);c.value=x;lapSel(c,{bold:i===0,warna:'FFF2CC'})});ws.getRow(rr).height=20;rr++});
+rr=lapKeterangan(ws,rr+1,lebar,INFO);
+if(catatan.length){ws.getCell(rr,1).value='Catatan kegiatan (* pada kode)';ws.getCell(rr,1).font={bold:true,size:10};rr++;catatan.forEach(x=>{ws.mergeCells(rr,1,rr,lebar);ws.getCell(rr,1).value='• '+x;ws.getCell(rr,1).font={size:9};rr++})}
+ws.views=[{state:'frozen',xSplit:1,ySplit:h2}];ws.pageSetup.printTitlesRow=h1+':'+h2;ws.pageSetup.printTitlesColumn='A:A'});
+return wb}
+async function tulisLaporan(ExcelJS,j,INFO,pref,judul){const wb=bangunLaporan(ExcelJS,j,INFO,judul);const buf=await wb.xlsx.writeBuffer();return{buf,fn:'Laporan_Jadwal_'+pref+j.dates[0]+'_sd_'+j.dates[j.dates.length-1]+'.xlsx'}}
+
 
 // ===== Edit jadwal langsung =====
 let editOn=false,editPin='',edCell=null;const pendingEdit={};
