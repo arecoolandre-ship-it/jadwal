@@ -267,7 +267,8 @@ document.querySelectorAll('#impMap select').forEach(s=>s.onchange=impCheck);impC
 function impCheck(){const v=[...document.querySelectorAll('#impMap select')].map(s=>s.value);el('impGo').disabled=!imp||imp.bad||!el('impPin').value||v.some(x=>!x)||new Set(v).size!==v.length}
 let pinS='';try{pinS=sessionStorage.getItem('pinAdmin')||''}catch(e){}
 function pinSimpan(p){pinS=p||'';try{p?sessionStorage.setItem('pinAdmin',p):sessionStorage.removeItem('pinAdmin')}catch(e){}if(typeof pinIsi==='function')pinIsi()}
-async function impPost(body){const r=await fetch(IMPORT_URL,{method:'POST',body:JSON.stringify(body)});const j=await r.json();
+function devId(){try{let d=localStorage.getItem('devId');if(!d){d=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('devId',d)}return d}catch(e){return ''}}
+async function impPost(body){body=Object.assign({dev:devId()},body);const r=await fetch(IMPORT_URL,{method:'POST',body:JSON.stringify(body)});const j=await r.json();
 if(body&&body.pin){const buruk=/PIN salah|Terlalu banyak PIN/.test((j&&j.msg)||'');const cekAdm=body.action==='daftarRequest'||body.action==='tukarDaftar';
 if(buruk){if(pinS)pinSimpan('')}else if(j&&(cekAdm?j.admin===true:j.ok!==false)&&pinS!==body.pin)pinSimpan(body.pin)}
 return j}

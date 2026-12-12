@@ -46,6 +46,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     if (!SpreadsheetApp.getActiveSpreadsheet()) return out({ ok: false, msg: 'Script ini tidak terhubung ke Google Sheet. Buka lewat Extensions > Apps Script di dalam Sheet jadwal.' });
+    PIN_DEV_ = req.dev || '';
     var aksi = req.action || 'simpan';
     var AKSI_PUBLIK_ = ['request', 'daftarRequest', 'statusRequest', 'rekapPPM', 'batalRequestSaya', 'tukarAjukan', 'tukarDaftar', 'tukarJawab', 'tukarBatal'];
     var publik = AKSI_PUBLIK_.indexOf(aksi) >= 0; // tanpa PIN (staff)
@@ -475,19 +476,33 @@ function terapkanSemuaRequest_(ss, sheet) {
   return n;
 }
 
-var PIN_MAKS_GAGAL_ = 5;
-function pinTerkunci_() {
-  try { return Number(CacheService.getScriptCache().get('PIN_GAGAL') || 0) >= PIN_MAKS_GAGAL_; } catch (e) { return false; }
+var PIN_MAKS_GAGAL_ = 5;        // salah berturut-turut per perangkat sebelum perangkat itu dikunci
+var PIN_MAKS_GLOBAL_ = 40;      // jaring pengaman semua perangkat (anti tebak dengan ganti-ganti id perangkat)
+var PIN_DEV_ = '';              // id perangkat dari request yang sedang diproses
+function pinDevKey_() {
+  var d = String(PIN_DEV_ || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  return 'PIN_GAGAL_' + (d || 'anon');
 }
-// Benar bila PIN cocok. PIN salah dihitung; setelah 5 kali salah, semua percobaan ditolak selama 10 menit.
+function pinTerkunci_() {
+  try {
+    var c = CacheService.getScriptCache();
+    if (Number(c.get(pinDevKey_()) || 0) >= PIN_MAKS_GAGAL_) return true;
+    return Number(c.get('PIN_GAGAL_ALL') || 0) >= PIN_MAKS_GLOBAL_;
+  } catch (e) { return false; }
+}
+// Benar bila PIN cocok. PIN salah dihitung per perangkat; 5 kali salah = perangkat itu ditolak 10 menit.
 function pinValid_(pin) {
   var asli = PropertiesService.getScriptProperties().getProperty('IMPORT_PIN');
   if (!asli || !pin) return false;
-  var c = null, gagal = 0;
-  try { c = CacheService.getScriptCache(); gagal = Number(c.get('PIN_GAGAL') || 0); } catch (e) { c = null; }
-  if (gagal >= PIN_MAKS_GAGAL_) return false;
-  if (String(pin) === String(asli)) { if (gagal && c) c.remove('PIN_GAGAL'); return true; }
-  if (c) c.put('PIN_GAGAL', String(gagal + 1), 600);
+  var c = null;
+  try { c = CacheService.getScriptCache(); } catch (e) { c = null; }
+  if (pinTerkunci_()) return false;
+  var k = pinDevKey_();
+  if (String(pin) === String(asli)) { if (c) c.remove(k); return true; }
+  if (c) {
+    c.put(k, String(Number(c.get(k) || 0) + 1), 600);
+    c.put('PIN_GAGAL_ALL', String(Number(c.get('PIN_GAGAL_ALL') || 0) + 1), 600);
+  }
   return false;
 }
 
