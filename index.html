@@ -29,6 +29,25 @@ header{padding:16px 20px 12px;position:sticky;top:0;background:var(--bg);z-index
 .sync{color:var(--sub);font-size:12px;margin-top:8px;font-weight:600}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--off);margin-right:6px;border:2px solid var(--bd)}
 .online .dot{background:var(--cuti)}.denied .dot{background:#e5484d}.offline .dot{background:var(--pagi)}
+.topbar{display:flex;align-items:center;gap:10px;min-width:0}
+.burger{width:44px;height:44px;border:3px solid var(--bd);background:var(--panel);color:var(--ink);border-radius:8px;display:grid;place-items:center;flex:none;cursor:pointer;box-shadow:3px 3px 0 var(--sh);padding:0}
+.burger svg,.drawer svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.scrim{position:fixed;inset:0;background:rgba(10,16,48,.6);z-index:29;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;inset:0 auto 0 0;width:min(290px,84vw);background:#0d1b4c;color:#fff4cf;border-right:4px solid var(--accent);z-index:30;transform:translateX(-104%);transition:transform .22s ease;overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));box-shadow:6px 0 0 rgba(0,0,0,.25)}
+.drawer.open{transform:none}
+.dhead{text-align:center;padding:4px 0 12px;border-bottom:3px solid var(--accent);margin-bottom:6px}
+.dtitle{font:400 40px/1 var(--d);letter-spacing:.08em;color:var(--aura);text-shadow:3px 3px 0 #000}
+.dsub{font:400 20px/1 var(--d);letter-spacing:.3em;color:#fff;margin-top:4px}
+.ngrp{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffb866;margin:16px 6px 4px}
+.navs button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 12px;margin:3px 0;border:3px solid transparent;border-radius:8px;background:none;color:#fff4cf;font:400 20px/1 var(--d);letter-spacing:.05em;text-align:left;cursor:pointer;position:relative}
+.navs button:hover{background:rgba(255,255,255,.1)}
+.navs button.active{background:var(--accent);color:#0d1b4c;border-color:#fff4cf;box-shadow:3px 3px 0 #000}
+.navs button.active::before{content:"";position:absolute;left:-15px;top:50%;height:28px;width:6px;transform:translateY(-50%);background:var(--aura);border-radius:0 4px 4px 0}
+.navs button[hidden]{display:none}
+.navs button:focus-visible{outline:3px solid var(--aura);outline-offset:-2px}
+.ticon{width:22px;text-align:center;font-size:20px;flex:none}
+@media(min-width:900px){body{padding-left:290px}.drawer{transform:none;box-shadow:none}.burger,.scrim{display:none}}
 .tabs{display:flex;gap:10px;margin-top:12px}
 .tabs button{padding:8px 16px;border:3px solid var(--bd);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer;font:400 18px/1 var(--d);letter-spacing:.05em;transform:skewX(-8deg)}
 .tabs button.active{background:var(--accent);color:#0d1b4c;box-shadow:3px 3px 0 var(--sh),0 0 14px var(--aura)}
@@ -83,7 +102,7 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 @media(max-width:650px){
 header{padding:10px 12px 8px}
 .brand{gap:6px 8px}
-.brand h1{font-size:26px;flex:1 1 100%;order:-1;line-height:1}
+.topbar{flex:1 1 100%;order:-1}.brand h1{font-size:26px;flex:1 1 auto;line-height:1}
 .icon,.install{padding:5px 9px;font-size:12px}
 .sync{margin-top:6px}
 .tabs{gap:6px;margin:10px -12px 0;padding:2px 12px 6px;overflow-x:auto;flex-wrap:nowrap;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -175,7 +194,9 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 </style>
 </head>
 <body>
-<header><div class="brand"><img class="logo" id="logo" alt="" src="icons/logo.png" hidden onload="this.hidden=false;document.querySelector('.brand h1').classList.add('haslogo')" onerror="this.remove()"><h1>Jadwal Fantastic 4</h1><button class="icon" id="theme" aria-label="Ganti tema">☾</button><button class="install" id="install" hidden>Pasang aplikasi</button><button class="install" id="impBtn">Import Excel</button><span class="range" id="range">Memuat data…</span></div><div class="sync" id="sync"><span class="dot"></span><span id="syncText">Menyambungkan ke spreadsheet…</span></div><div class="tabs"><button class="active" id="dashTab">Dasbor Harian</button><button id="tableTab">Tabel Bulanan</button><button id="ppmTab">Hari Masuk PPM</button><button id="reqTab">Request</button><button id="dlTab">Download</button></div></header>
+<header><div class="brand"><div class="topbar"><button class="burger" id="burger" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button><img class="logo" id="logo" alt="" src="icons/logo.png" hidden onload="this.hidden=false;document.querySelector('.brand h1').classList.add('haslogo')" onerror="this.remove()"><h1>Jadwal Fantastic 4</h1></div><span class="range" id="range">Memuat data…</span></div><div class="sync" id="sync"><span class="dot"></span><span id="syncText">Menyambungkan ke spreadsheet…</span></div></header>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu"><div class="dhead"><div class="dtitle">JADWAL</div><div class="dsub">FANTASTIC 4</div></div><nav class="navs" aria-label="Menu utama"><div class="ngrp">Jadwal</div><button class="active" id="dashTab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dasbor Harian</span></button><button id="tableTab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Tabel Bulanan</span></button><button id="ppmTab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg><span>Hari Masuk PPM</span></button><div class="ngrp">Staff</div><button id="reqTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Request</span></button><button id="dlTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg><span>Download</span></button><div class="ngrp">Admin</div><button id="impBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg><span>Import Excel</span></button><div class="ngrp">Tampilan</div><button id="theme" aria-label="Ganti tema"><span class="ticon">☾</span><span>Tema gelap / terang</span></button><button id="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Pasang aplikasi</span></button></nav></aside>
 <main><section class="view active" id="dash"><div class="team" id="mine"></div><div class="nav"><button id="prev">‹</button><select id="day"></select><button id="next">›</button></div><div class="hero"><div class="eyebrow"><span class="seal">龍</span>Jadwal shift</div><div id="heroDate"></div><div class="sub" id="heroSub"></div></div><div class="stats" id="stats"></div><div class="teams" id="teams"></div></section><section class="view" id="table"><div class="controls"><div id="teamButtons"></div><div class="search"><input id="search" placeholder="Cari nama…"></div><button class="install" id="editToggle">Mode edit (PIN)</button></div><div class="editbar" id="editBar">MODE EDIT: klik kode di tabel untuk mengubahnya. Perubahan langsung tersimpan ke Sheet1 dan dicatat di tab Riwayat Ubah.<div class="impbtns" style="margin-top:8px"><button class="install" id="edUrung">↶ Urungkan terakhir</button><button class="install" id="edTukar">⇄ Tukar 2 sel</button><button class="install" id="edCek">Cek jadwal</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:700"><input type="checkbox" id="edWA" checked style="width:auto;margin:0"> Kirim pemberitahuan WhatsApp ke grup</label><div class="impmsg" id="edBarMsg"></div></div><div class="scroll"><table><thead><tr id="headDates"></tr><tr id="headDays"></tr></thead><tbody id="body"></tbody></table></div><div class="empty" id="empty" hidden>Tidak ada nama yang cocok.</div></section><section class="view" id="ppmView"><div class="nav"><button id="ppmPrev" aria-label="Bulan sebelumnya">‹</button><div class="ppmtitle" id="ppmTitle">…</div><button id="ppmNext" aria-label="Bulan berikutnya">›</button></div>
 <div id="ppmAlert"></div><div id="ppmBody"><div class="sub">Memuat…</div></div>
 <div class="sub ppmnote" id="ppmNote">Batas masuk staff PPM: 15 hari per bulan kalender (1–akhir bulan). Dihitung dari kode CF, CG, EF, EG, CK, CL, DN, FP. X (libur) dan AL (cuti) tidak dihitung. Tanggal 1–20 dibaca dari jadwal yang berjalan, tanggal 21 ke atas dari draf periode berikutnya (kotak bergaris putus). Hari yang belum ada jadwalnya dihitung "belum dijadwal".</div>
@@ -247,7 +268,7 @@ let deferredPrompt=null;const installBtn=document.getElementById('install');wind
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 window.addEventListener('online',sync);
 const themeBtn=document.getElementById('theme'),themeMeta=document.querySelector('meta[name=theme-color]'),darkMQ=matchMedia('(prefers-color-scheme:dark)');
-function applyTheme(){const t=document.documentElement.dataset.theme,dark=t?t==='dark':false;themeMeta.content=dark?'#0a1030':'#fff0b8';themeBtn.textContent=dark?'☀':'☾'}
+function applyTheme(){const t=document.documentElement.dataset.theme,dark=t?t==='dark':false;themeMeta.content=dark?'#0a1030':'#fff0b8';themeBtn.querySelector('.ticon').textContent=dark?'☀':'☾'}
 try{const s=localStorage.getItem('theme');if(s)document.documentElement.dataset.theme=s}catch(e){}
 themeBtn.onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':false,n=dark?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}applyTheme()};
 applyTheme();
@@ -700,6 +721,15 @@ document.getElementById('impBtn').addEventListener('click',()=>tab('imp'));
 const box=document.getElementById('rqTutupBox'),sum=document.getElementById('rqTutupSum');
 function ring(){const n=box.querySelectorAll('input:checked').length;sum.textContent='Tanggal ditutup untuk request ('+n+' dipilih)'}
 box.addEventListener('change',ring);new MutationObserver(ring).observe(box,{childList:true});ring();
+})();
+</script>
+<script>
+/* ----- Menu samping ----- */
+(function(){const d=document.getElementById('drawer'),sc=document.getElementById('scrim'),bg=document.getElementById('burger');
+function buka(o){d.classList.toggle('open',o);sc.classList.toggle('open',o);bg.setAttribute('aria-expanded',String(o))}
+bg.addEventListener('click',()=>buka(!d.classList.contains('open')));sc.addEventListener('click',()=>buka(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')buka(false)});
+d.querySelectorAll('.navs button').forEach(b=>b.addEventListener('click',()=>{if(b.id!=='theme')buka(false)}));
 })();
 </script>
 </body></html>
