@@ -190,6 +190,8 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 #ckBox h4{margin:12px 0 4px;font-size:14px}#ckBox ul{margin:0;padding-left:20px;font-size:13px;font-weight:600}
 #mine{margin:0 0 14px}.mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:2px solid var(--line)}.mrow>b{min-width:96px}
 .mstrip{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.mchip{flex:0 0 auto;text-align:center;border:2px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;min-width:46px}.mchip small{display:block;font-weight:600;opacity:.75}
+.klnote{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:12px;font-weight:700;color:var(--sub)}
+.klnote button{padding:3px 9px}.klnote[hidden]{display:none}
 .mh{font:400 20px/1 var(--d);letter-spacing:.05em;margin:14px 0 6px}
 .mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mcal>b{text-align:center;font-size:11px;color:var(--sub);font-weight:800}
 .mday{border:2px solid var(--bd);border-radius:8px;padding:3px 2px;text-align:center;min-height:46px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel)}
@@ -783,6 +785,32 @@ function paint(){const h=r.dataset.skin==='hutan',dark=r.dataset.theme==='dark';
 if(meta)meta.content=h?(dark?'#0f2418':'#f3f8e8'):(dark?'#0a1030':'#fff0b8')}
 b.addEventListener('click',()=>{const n=r.dataset.skin==='hutan'?'dragon':'hutan';r.dataset.skin=n;try{localStorage.setItem('skin',n)}catch(e){}paint()});
 const _a=applyTheme;applyTheme=function(){_a();paint()};paint();
+})();
+</script>
+<script>
+/* ----- Kunci nama per perangkat ----- */
+(function(){const IDS=['mineNama','rqNama','tkNama'];
+const kunci=()=>{try{return localStorage.getItem('namaKunci')||''}catch(e){return ''}};
+function adaOpsi(sel,n){return sel&&[...sel.options].some(o=>o.value===n)}
+function note(){let n=document.getElementById('klNote');if(n)return n;const m=document.getElementById('mineNama');if(!m)return null;
+n=document.createElement('div');n.id='klNote';n.className='klnote';n.hidden=true;n.innerHTML='<span>🔒 Nama terkunci di perangkat ini.</span><button class="install" id="klGanti" type="button">Ganti nama (admin)</button>';
+m.closest('label').insertAdjacentElement('afterend',n);document.getElementById('klGanti').onclick=ganti;return n}
+function terap(){const n=kunci(),bypass=!!pinS,nt=note();let aktif=false;
+IDS.forEach(id=>{const sel=document.getElementById(id);if(!sel)return;
+if(n&&!bypass&&adaOpsi(sel,n)){if(sel.value!==n){sel.value=n}sel.disabled=true;sel.dataset.kl='1';aktif=true}
+else if(sel.dataset.kl){sel.disabled=false;delete sel.dataset.kl}});
+if(nt)nt.hidden=!aktif}
+async function ganti(){const had=!!pinS,pin=pinS||prompt('PIN admin untuk mengganti nama di perangkat ini:');if(!pin)return;
+try{const j=await impPost({action:'cekPin',pin});if(!j.ok){alert(j.msg||'PIN salah.');return}
+if(!had)pinSimpan('');
+try{localStorage.removeItem('namaKunci')}catch(e){}terap()}catch(e){alert('Gagal terhubung: '+e.message)}}
+document.addEventListener('change',e=>{const sel=e.target;if(!sel||!IDS.includes(sel.id)||sel.disabled||kunci()||!sel.value)return;
+if(pinS)return;if(confirm('Kunci nama "'+sel.value+'" di perangkat ini?\nUntuk mengganti nama nanti, harus lewat admin (PIN).')){try{localStorage.setItem('namaKunci',sel.value)}catch(err){}
+IDS.forEach(id=>{const o=document.getElementById(id);if(o&&o!==sel&&adaOpsi(o,sel.value))o.value=sel.value});terap()}},true);
+IDS.forEach(id=>{const sel=document.getElementById(id);if(sel)new MutationObserver(terap).observe(sel,{childList:true})});
+const _r=renderMine;renderMine=function(){_r();const m=document.getElementById('mineNama');if(m&&!m.dataset.ob){m.dataset.ob='1';new MutationObserver(terap).observe(m,{childList:true})}terap()};
+document.getElementById('impBtn').addEventListener('click',()=>setTimeout(terap,50));
+terap();
 })();
 </script>
 </body></html>
