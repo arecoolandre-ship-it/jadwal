@@ -1367,7 +1367,8 @@ function tukarKode_(ss, tim, nama1, nama2, tgl, opsi) {
   var sh = cariSheet1_(ss);
   if (!sh) return { ok: false, msg: 'Sheet1 tidak ditemukan.' };
   if (String(nama1).toUpperCase() === String(nama2).toUpperCase()) return { ok: false, msg: 'Pilih dua orang yang berbeda.' };
-  var f1 = cariSelSheet1_(sh, tim, nama1, tgl), f2 = cariSelSheet1_(sh, tim, nama2, tgl);
+  var timB = (opsi && opsi.timB) || tim;
+  var f1 = cariSelSheet1_(sh, tim, nama1, tgl), f2 = cariSelSheet1_(sh, timB, nama2, tgl);
   if (f1.err) return { ok: false, msg: f1.err };
   if (f2.err) return { ok: false, msg: f2.err };
   if (opsi && opsi.harapA !== undefined && (opsi.harapA !== f1.lama || opsi.harapB !== f2.lama)) {
@@ -1378,18 +1379,18 @@ function tukarKode_(ss, tim, nama1, nama2, tgl, opsi) {
   var o = { tanpaWA: true, status: 'Tukar', grup: grup, kosongOk: true, dariSheet: true };
   var r1 = ubahSel_({ nama: nama1, tim: tim, tanggal: tgl, kode: f2.lama }, o);
   if (!r1.ok) return r1;
-  var r2 = ubahSel_({ nama: nama2, tim: tim, tanggal: tgl, kode: f1.lama }, o);
+  var r2 = ubahSel_({ nama: nama2, tim: timB, tanggal: tgl, kode: f1.lama }, o);
   if (!r2.ok) return r2;
   var wa = '';
   if (!opsi || opsi.wa !== false) {
-    var rw = kirimWA_('🔁 *TUKAR SHIFT*\n\n' + tgl + ' (' + tim.replace(/^TIM\s+/i, '') + ')\n' + nama1 + ': ' + (f1.lama || '(kosong)') + ' → ' + (f2.lama || '(kosong)') + '\n' + nama2 + ': ' + (f2.lama || '(kosong)') + ' → ' + (f1.lama || '(kosong)') + '\n\nCek jadwal terbaru di webapp.');
+    var rw = kirimWA_('🔁 *TUKAR SHIFT*\n\n' + tgl + ' (' + (timNorm_(tim) === timNorm_(timB) ? timNorm_(tim) : timNorm_(tim) + ' & ' + timNorm_(timB)) + ')\n' + nama1 + ': ' + (f1.lama || '(kosong)') + ' → ' + (f2.lama || '(kosong)') + '\n' + nama2 + ': ' + (f2.lama || '(kosong)') + ' → ' + (f1.lama || '(kosong)') + '\n\nCek jadwal terbaru di webapp.');
     wa = rw && rw.success ? ' Pemberitahuan WhatsApp terkirim ke grup.' : ' (WhatsApp gagal: ' + ((rw && rw.error) || 'tidak diketahui') + '.)';
   }
   return { ok: true, msg: nama1 + ' (' + (f1.lama || 'kosong') + ') ⇄ ' + nama2 + ' (' + (f2.lama || 'kosong') + ') tanggal ' + tgl + ' berhasil ditukar.' + wa, a: f2.lama, b: f1.lama };
 }
 
 function tukarSel_(req) {
-  return tukarKode_(SpreadsheetApp.getActiveSpreadsheet(), String(req.tim || '').trim(), String(req.nama1 || '').trim(), String(req.nama2 || '').trim(), String(req.tanggal || '').trim(), { wa: req.wa !== false });
+  return tukarKode_(SpreadsheetApp.getActiveSpreadsheet(), String(req.tim || '').trim(), String(req.nama1 || '').trim(), String(req.nama2 || '').trim(), String(req.tanggal || '').trim(), { wa: req.wa !== false, timB: String(req.tim2 || '').trim() || undefined });
 }
 
 function riwayatUbah_() {
@@ -2265,8 +2266,8 @@ function tukarAjukan_(req) {
   var a = selSheet1_(ss, p, iso), b = selSheet1_(ss, t, iso);
   if (a.err) return { ok: false, msg: a.err };
   if (b.err) return { ok: false, msg: b.err };
-  if (timNorm_(a.tim) !== timNorm_(b.tim)) return { ok: false, msg: 'Tukar shift hanya untuk teman satu tim (' + p + ' di ' + timNorm_(a.tim) + ', ' + t + ' di ' + timNorm_(b.tim) + ').' };
   if (!a.kode || !b.kode) return { ok: false, msg: 'Salah satu belum punya kode jadwal di tanggal itu.' };
+  if (a.kode === 'AL' || b.kode === 'AL') return { ok: false, msg: 'Cuti (AL) tidak bisa ditukar.' };
   if (a.kode === b.kode) return { ok: false, msg: 'Kode kalian sama (' + a.kode + '), tidak perlu tukar.' };
   var sh = sheetTukar_(ss), baris = bacaTukar_(sh), aktifP = 0;
   for (var i = 0; i < baris.length; i++) {
@@ -2280,7 +2281,7 @@ function tukarAjukan_(req) {
   var rg = sh.getRange(no, 1, 1, KOLOM_TUKAR_.length);
   rg.setNumberFormat('@');
   rg.setValues([[Utilities.formatDate(new Date(), IMP_TZ_, 'yyyy-MM-dd HH:mm'), p, t, iso, a.kode, b.kode, 'Menunggu teman', '']]);
-  kirimWA_('🔁 *PERMINTAAN TUKAR SHIFT*\n\n' + p + ' ingin tukar dengan ' + t + ' tanggal ' + tglIndo_(dt) + ':\n' + p + ' ' + a.kode + ' ⇄ ' + t + ' ' + b.kode + '\n\n' + t + ', silakan setujui atau tolak di webapp (tab Request > Tukar shift).');
+  kirimWA_('🔁 *PERMINTAAN TUKAR SHIFT*\n\n' + p + ' ingin tukar dengan ' + t + ' tanggal ' + tglIndo_(dt) + (timNorm_(a.tim) === timNorm_(b.tim) ? '' : ' (lintas tim: ' + timNorm_(a.tim) + ' & ' + timNorm_(b.tim) + ')') + ':\n' + p + ' ' + a.kode + ' ⇄ ' + t + ' ' + b.kode + '\n\n' + t + ', silakan setujui atau tolak di webapp (tab Request > Tukar shift).');
   return { ok: true, msg: 'Permintaan tukar dikirim. Menunggu persetujuan ' + t + ' di webapp, lalu admin yang menerapkan.', no: no };
 }
 
@@ -2291,18 +2292,93 @@ function tukarDaftar_(req) {
   if (!admin && !nama) return hasil;
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(NAMA_TUKAR_);
   if (!sh) return hasil;
-  var batas = hariIni_().getTime() - 30 * 86400000, list = [];
+  var batas = hariIni_().getTime() - 30 * 86400000, list = [], dPeringatan = null;
+  if (admin) { try { var sh1 = cariSheet1_(SpreadsheetApp.getActiveSpreadsheet()); dPeringatan = sh1 ? parseJadwalImp_(sh1.getDataRange().getDisplayValues()) : null; } catch (e) { dPeringatan = null; } }
   bacaTukar_(sh).forEach(function (r) {
     var dt = bacaIso_(r.tanggal);
     if (!dt) return;
     var aktif = TUKAR_AKTIF_.indexOf(r.status) >= 0;
     if (dt.getTime() < batas && !aktif) return;
     if (!admin && r.pemohon !== nama && r.teman !== nama) return;
-    list.push({ no: r.no, pemohon: r.pemohon, teman: r.teman, tanggal: r.tanggal, kodeP: r.kodeP, kodeT: r.kodeT, status: r.status, catatan: r.catatan });
+    var item = { no: r.no, pemohon: r.pemohon, teman: r.teman, tanggal: r.tanggal, kodeP: r.kodeP, kodeT: r.kodeT, status: r.status, catatan: r.catatan };
+    if (admin && aktif && dPeringatan) {
+      var pw = peringatanTukar_(dPeringatan, SpreadsheetApp.getActiveSpreadsheet(), r);
+      item.tim = pw.tim; item.peringatan = pw.daftar;
+    }
+    list.push(item);
   });
   list.reverse();
   hasil.list = list.slice(0, 100);
   return hasil;
+}
+
+// Peringatan untuk admin: dampak tukar (kebutuhan shift per tim, siang->pagi, masuk beruntun) bila diterapkan.
+function peringatanTukar_(d, ss, r) {
+  var out = { tim: [], daftar: [] };
+  var dt = bacaIso_(r.tanggal);
+  if (!dt) return out;
+  var label = labelHari_(dt), idx = -1, i;
+  for (i = 0; i < d.dates.length; i++) if (samaTanggal_(d.dates[i], label)) { idx = i; break; }
+  if (idx < 0) return out;
+  var tp = null, tt = null;
+  Object.keys(d.teams).forEach(function (t) {
+    Object.keys(d.teams[t]).forEach(function (n) {
+      var u = String(n).trim().toUpperCase();
+      if (u === r.pemohon) tp = t;
+      if (u === r.teman) tt = t;
+    });
+  });
+  if (!tp || !tt) return out;
+  var kodeDi = function (t, nm, k) {
+    var arr = d.teams[t][nm]; return String(arr[k] || '').trim();
+  };
+  var namaAsli = function (t, u) {
+    var h = null; Object.keys(d.teams[t]).forEach(function (n) { if (!h && String(n).trim().toUpperCase() === u) h = n; }); return h;
+  };
+  var np = namaAsli(tp, r.pemohon), nt = namaAsli(tt, r.teman);
+  var kp = kodeDi(tp, np, idx), kt = kodeDi(tt, nt, idx);
+  var kb = kebutuhanSekarang_(ss);
+  var akhir = d.days[idx] === 'SABTU' || d.days[idx] === 'MINGGU' || liburLabel_(d.dates[idx]);
+  var hitung = function (t, gantiNama, gantiKode) {
+    var hit = { P: 0, S: 0, M: 0 };
+    Object.keys(d.teams[t]).forEach(function (n) {
+      var kode = n === gantiNama ? gantiKode : String(d.teams[t][n][idx] || '').trim();
+      var gp = grupDari_(kode);
+      if (gp) hit[gp]++;
+    });
+    return hit;
+  };
+  var timUnik = timNorm_(tp) === timNorm_(tt) ? [tp] : [tp, tt];
+  timUnik.forEach(function (t) {
+    var tn = timNorm_(t), k = kb && kb[tn] && kb[tn][akhir ? 'AKHIR' : 'BIASA'];
+    var sebelum = hitung(t, null, null), sesudah;
+    if (t === tp && t === tt) sesudah = hitung(t, null, null);
+    var untuk = function (nm, kodeBaru) { return hitung(t, nm, kodeBaru); };
+    if (t === tp && t === tt) {
+      // satu tim: jumlah per grup tidak berubah oleh tukar dua orang, kecuali Off<->kerja (tidak bisa, jumlah tim sama)
+      sesudah = sebelum;
+    } else if (t === tp) sesudah = untuk(np, kt);
+    else sesudah = untuk(nt, kp);
+    ['P', 'S', 'M'].forEach(function (g) {
+      var butuh = k ? k[g] : (g === 'S' ? 0 : 1);
+      if (sesudah[g] < butuh && sesudah[g] < sebelum[g]) out.daftar.push('Tim ' + tn + ' tanggal ' + d.dates[idx] + ': shift ' + NAMA_GRUP_[g] + ' jadi ' + sesudah[g] + ' orang (butuh ' + butuh + ').');
+      else if (sesudah[g] < butuh) out.daftar.push('Tim ' + tn + ' tanggal ' + d.dates[idx] + ': shift ' + NAMA_GRUP_[g] + ' sudah kurang (' + sesudah[g] + ' dari ' + butuh + '), tukar ini tidak memperbaikinya.');
+    });
+  });
+  out.tim = timUnik.map(timNorm_);
+  var cekOrang = function (t, nm, kodeBaru) {
+    var arr = d.teams[t][nm], n = arr.length;
+    var g = function (k) { return k === idx ? grupDari_(kodeBaru) : grupDari_(arr[k]); };
+    if (idx > 0 && g(idx - 1) === 'M' && g(idx) === 'P') out.daftar.push(nm + ': siang ' + d.dates[idx - 1] + ' langsung pagi ' + d.dates[idx] + '.');
+    if (idx + 1 < n && g(idx) === 'M' && g(idx + 1) === 'P') out.daftar.push(nm + ': siang ' + d.dates[idx] + ' langsung pagi ' + d.dates[idx + 1] + '.');
+    var run = 0, lo = idx;
+    while (lo > 0 && g(lo - 1)) lo--;
+    for (var k = lo; k < n && g(k); k++) run++;
+    if (g(idx) && run > MAKS_BERUNTUN_) out.daftar.push(nm + ': masuk ' + run + ' hari berturut-turut (maks ' + MAKS_BERUNTUN_ + ').');
+  };
+  cekOrang(tp, np, kt);
+  cekOrang(tt, nt, kp);
+  return out;
 }
 
 function cariTukar_(no) {
@@ -2342,7 +2418,9 @@ function tukarTerapkan_(req) {
   if (!dt) return { ok: false, msg: 'Tanggal permintaan tidak valid.' };
   var a = selSheet1_(ss, r.pemohon, r.tanggal);
   if (a.err) return { ok: false, msg: a.err };
-  var hasil = tukarKode_(ss, a.tim, r.pemohon, r.teman, labelHari_(dt), { harapA: r.kodeP, harapB: r.kodeT, wa: req.wa !== false });
+  var b = selSheet1_(ss, r.teman, r.tanggal);
+  if (b.err) return { ok: false, msg: b.err };
+  var hasil = tukarKode_(ss, a.tim, r.pemohon, r.teman, labelHari_(dt), { harapA: r.kodeP, harapB: r.kodeT, wa: req.wa !== false, timB: b.tim });
   if (!hasil.ok) return hasil;
   setStatusTukar_(f.sh, r.no, 'Diterapkan', '');
   return { ok: true, msg: hasil.msg };
