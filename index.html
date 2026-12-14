@@ -192,6 +192,11 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 .mstrip{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.mchip{flex:0 0 auto;text-align:center;border:2px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;min-width:46px}.mchip small{display:block;font-weight:600;opacity:.75}
 .klnote{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:12px;font-weight:700;color:var(--sub)}
 .klnote button{padding:3px 9px}.klnote[hidden]{display:none}
+.rqpola{margin:10px 0;padding:10px;border:2px dashed var(--bd);border-radius:12px}
+.rqhari{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.rqhari label{border:2px solid var(--bd);border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;display:flex;gap:6px;align-items:center;background:var(--panel)}
+.rqhari label.on{background:var(--accent);color:#fff}.rqhari label.off{opacity:.45;cursor:not-allowed}.rqhari input{width:auto;margin:0}
+.rqpola[hidden]{display:none}
 .mh{font:400 20px/1 var(--d);letter-spacing:.05em;margin:14px 0 6px}
 .mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mcal>b{text-align:center;font-size:11px;color:var(--sub);font-weight:800}
 .mday{border:2px solid var(--bd);border-radius:8px;padding:3px 2px;text-align:center;min-height:46px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel)}
@@ -232,6 +237,7 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 <section class="view" id="reqView"><div class="team"><h3>Request jadwal</h3><div class="sub" id="rqInfo">Memuat…</div>
 <div class="impmsg err" id="reqLock" hidden></div>
 <div class="rqform"><label>Nama<select id="rqNama"><option value="">Pilih nama…</option></select></label><label>Jenis<select id="rqJenis"><option value="OFF">Off (libur) → X</option><option value="CUTI">Cuti → AL</option><option value="CF">CF · 06:00–14:00</option><option value="CG">CG · 07:00–15:00</option><option value="EF">EF · 06:00–12:00</option><option value="EG">EG · 07:00–13:00</option><option value="CK">CK · 11:00–19:00</option><option value="CL">CL · 12:00–20:00</option></select></label><label>Dari tanggal<input type="date" id="rqDari"></label><label>Sampai tanggal<input type="date" id="rqSampai"></label></div>
+<div class="rqpola" id="rqPola" hidden><div class="sub"><b>Ulangi tiap minggu</b> (opsional). Centang hari, maksimal 3, misalnya Selasa saja. Tanggal mulai dan selesai boleh dikosongkan, artinya seluruh periode.</div><div class="rqhari" id="rqHari"><label><input type="checkbox" value="1">Sen</label><label><input type="checkbox" value="2">Sel</label><label><input type="checkbox" value="3">Rab</label><label><input type="checkbox" value="4">Kam</label><label><input type="checkbox" value="5">Jum</label><label><input type="checkbox" value="6">Sab</label><label><input type="checkbox" value="7">Min</label></div><div class="sub" id="rqPrev"></div></div>
 <button class="install" id="rqKirim">Kirim request</button><div class="impmsg" id="rqMsg"></div></div>
 <div class="team" style="margin-top:18px"><h3>Request masuk</h3><div id="rqList"><div class="sub">Memuat…</div></div></div><div class="team" style="margin-top:18px" id="tkCard"><h3>Tukar shift</h3><div class="sub">Tukar jadwal dengan teman satu tim di periode yang sedang berjalan. Teman menyetujui di sini, lalu admin yang menerapkannya ke jadwal.</div><div class="rqform"><label>Nama kamu<select id="tkNama"><option value="">Pilih nama…</option></select></label><label>Tanggal<input type="date" id="tkTgl"></label><label>Tukar dengan<select id="tkTeman"><option value="">Pilih nama dan tanggal dulu</option></select></label></div><div class="sub" id="tkInfo"></div><button class="install" id="tkKirim">Ajukan tukar</button><div class="impmsg" id="tkMsg"></div><h3 style="margin-top:16px">Tukar shift saya</h3><div id="tkList"><div class="sub">Pilih namamu dulu.</div></div><div id="tkAdminBox" hidden><h3 style="margin-top:16px">Menunggu admin</h3><div id="tkAdmin"></div></div></div></section><section class="view" id="dlView"><div class="team"><h3>Download jadwal</h3><div class="sub">Unduh laporan jadwal periode berjalan atau arsip periode lalu ke file Excel (.xlsx): satu sheet Rekap semua staff dan satu sheet per tim, berwarna, siap cetak A4 landscape. Perlu PIN admin.</div><div class="rqform"><label>PIN<input type="password" id="dlPin" autocomplete="off"></label><label>Periode<select id="dlPeriode"><option value="">Klik “Muat daftar periode” dulu</option></select></label></div><div class="impbtns"><button class="install" id="dlMuat">Muat daftar periode</button><button class="install" id="dlUnduh" disabled>Unduh Excel</button></div><div class="impmsg" id="dlMsg"></div></div></section></main><footer>Kode shift — CF 06:00–14:00 · CG 07:00–15:00 · EF 06:00–12:00 · EG 07:00–13:00 · CK 11:00–19:00 · CL 12:00–20:00 · DN 14:30–22:30 · FP 16:30–22:30 · AL cuti · X libur · DN&gt;FC = shift DN, hari itu backup di FC · CF#FIREDRILL = shift CF, hari itu ada kegiatan Fire Drill</footer>
 <div id="ckWrap" role="dialog" aria-modal="true"><div id="ckBox"><h2 id="ckJudul">Cek jadwal</h2><div id="ckBody"></div><div class="impbtns"><button class="install" id="ckTutup">Tutup</button></div></div></div>
@@ -812,5 +818,26 @@ const _r=renderMine;renderMine=function(){_r();const m=document.getElementById('
 document.getElementById('impBtn').addEventListener('click',()=>setTimeout(terap,50));
 terap();
 })();
+</script>
+<script>
+/* ----- Request Off berulang tiap hari ----- */
+(function(){const box=el('rqHari'),pola=el('rqPola'),prev=el('rqPrev'),NM=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const pilih=()=>[...box.querySelectorAll('input:checked')].map(i=>+i.value);
+function tampil(){const off=el('rqJenis').value==='OFF';pola.hidden=!off;if(!off){box.querySelectorAll('input').forEach(i=>i.checked=false)}
+const h=pilih();box.querySelectorAll('label').forEach(l=>{const i=l.firstChild;l.classList.toggle('on',i.checked);const blok=!i.checked&&h.length>=3;l.classList.toggle('off',blok);i.disabled=blok});
+if(!off||!h.length){prev.textContent='';return}
+const a=el('rqDari').value||el('rqDari').min,b=el('rqSampai').value||el('rqSampai').max;if(!a||!b){prev.textContent='';return}
+const out=[];for(let t=Date.parse(a+'T00:00:00Z');t<=Date.parse(b+'T00:00:00Z');t+=864e5){const d=new Date(t),w=d.getUTCDay();if(h.includes(w||7))out.push(tglId(d.toISOString().slice(0,10)))}
+prev.textContent=out.length?'Akan dibuat '+out.length+' tanggal: '+out.join(', ')+'. Tanggal yang ditutup atau kuotanya penuh dilewati otomatis.':'Tidak ada hari itu di rentang tanggal.'}
+box.addEventListener('change',tampil);el('rqJenis').addEventListener('change',tampil);['rqDari','rqSampai'].forEach(i=>el(i).addEventListener('change',tampil));
+new MutationObserver(tampil).observe(el('rqDari'),{attributes:true,attributeFilter:['min','max']});
+el('rqKirim').onclick=async()=>{const nama=el('rqNama').value,jenis=el('rqJenis').value,dari=el('rqDari').value,sampai=el('rqSampai').value,hari=jenis==='OFF'?pilih():[];
+if(!nama)return rqMsg('Pilih nama dulu.','err');
+if(!hari.length&&(!dari||!sampai))return rqMsg('Isi tanggal mulai dan selesai.','err');
+el('rqKirim').disabled=true;rqMsg('Mengirim…');
+try{const body={action:'request',nama,jenis,dari,sampai};if(hari.length)body.hari=hari;const j=await impPost(body);rqMsg(j.msg,j.ok?'okk':'err');
+if(j.ok){el('rqDari').value='';el('rqSampai').value='';box.querySelectorAll('input').forEach(i=>i.checked=false);tampil();rqLoad()}else if(/ditutup/.test(j.msg||''))rqStatus()}
+catch(e){rqMsg('Gagal terhubung: '+e.message,'err')}finally{el('rqKirim').disabled=false}};
+tampil();})();
 </script>
 </body></html>

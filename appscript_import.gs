@@ -291,7 +291,8 @@ var WARNA_REQUEST_ = '#c7a6ff';
 var KUNCI_BUKA_ = 'REQ_BUKA';
 var KUNCI_TUTUP_ = 'REQ_TUTUP';
 var MAKS_HARI_REQUEST_ = 14;
-var MAKS_REQUEST_PER_ORANG_ = 6;
+var MAKS_REQUEST_PER_ORANG_ = 20;   // request pola mingguan menghasilkan beberapa baris (satu per tanggal)
+var MAKS_HARI_POLA_ = 3;            // maks hari-dalam-minggu yang boleh diulang dalam satu request
 var MAKS_BARIS_REQUEST_ = 600;
 
 function dua_(n) { return (n < 10 ? '0' : '') + n; }
@@ -639,6 +640,7 @@ function aturRequest_(req) {
 
 function terimaRequest_(req) {
   if (!jendelaRequest_().buka) return { ok: false, msg: 'Request sedang ditutup.' };
+  if (req && req.hari && req.hari.length) return terimaRequestPola_(req);
   var v = validasiRequest_(req);
   if (v.err) return { ok: false, msg: v.err };
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -675,6 +677,64 @@ function terimaRequest_(req) {
   if (dilewati.length) pesan.push('Tanggal ' + dilewati.join(', ') + ' dilewati karena ditutup untuk request.');
   if (dilewatiPenuh.length) pesan.push('Tanggal ' + dilewatiPenuh.join(', ') + ' dilewati karena sudah penuh (' + ketPenuh + ').');
   return { ok: berhasil, msg: pesan.join(' ') };
+}
+
+// ===== Request Off berulang tiap hari-dalam-minggu (mis. setiap Selasa) =====
+var NAMA_HARI_PANJANG_ = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+function terimaRequestPola_(req) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var nama = String(req.nama || '').trim().toUpperCase();
+  if (!nama || nama.length > 40) return { ok: false, msg: 'Pilih nama dulu.' };
+  if (String(req.jenis || '').toUpperCase() !== 'OFF') return { ok: false, msg: 'Pola mingguan hanya untuk Off.' };
+  var set = {}, hariDipilih = [];
+  (req.hari || []).forEach(function (h) {
+    h = Number(h);
+    if (h >= 1 && h <= 7 && !set[h % 7]) { set[h % 7] = true; hariDipilih.push(h % 7); }
+  });
+  if (!hariDipilih.length) return { ok: false, msg: 'Pilih hari yang valid.' };
+  if (hariDipilih.length > MAKS_HARI_POLA_) return { ok: false, msg: 'Maksimal ' + MAKS_HARI_POLA_ + ' hari dalam satu request.' };
+  hariDipilih.sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });
+  var s = siklusBerikut_();
+  var dari = req.dari ? bacaIso_(req.dari) : s.awal, sampai = req.sampai ? bacaIso_(req.sampai) : s.akhir;
+  if (!dari || !sampai) return { ok: false, msg: 'Tanggal tidak valid.' };
+  if (sampai < dari) return { ok: false, msg: 'Tanggal selesai tidak boleh sebelum tanggal mulai.' };
+  if (dari < s.awal || sampai > s.akhir) {
+    return { ok: false, msg: 'Request hanya untuk periode berikutnya: ' + labelHari_(s.awal) + ' s.d. ' + labelHari_(s.akhir) + '.' };
+  }
+  if (!namaDikenal_(ss)[nama]) return { ok: false, msg: 'Nama "' + nama + '" tidak ditemukan di jadwal.' };
+
+  var tutup = {};
+  tglTutupRequest_().forEach(function (x) { tutup[x] = true; });
+  var kp = tanggalPenuh_(ss, { nama: nama, jenis: 'OFF', kode: 'X', dari: dari, sampai: sampai });
+  var runs = [], cur = null, dilewati = [], dilewatiPenuh = [], cocok = 0;
+  for (var t = dari.getTime(); t <= sampai.getTime(); t += 86400000) {
+    var dt = new Date(t), iso = isoDari_(dt);
+    if (!set[new Date(iso + 'T00:00:00Z').getUTCDay()]) { cur = null; continue; }
+    cocok++;
+    if (tutup[iso]) { dilewati.push(labelHari_(dt)); cur = null; continue; }
+    if (kp.penuh[iso]) { dilewatiPenuh.push(labelHari_(dt)); cur = null; continue; }
+    if (!cur) { cur = { dari: dt, sampai: dt }; runs.push(cur); } else cur.sampai = dt;
+  }
+  var label = hariDipilih.map(function (h) { return NAMA_HARI_PANJANG_[h]; }).join(' & ');
+  if (!cocok) return { ok: false, msg: 'Tidak ada hari ' + label + ' di rentang itu.' };
+  var pesan = [], ok = 0, tersimpan = [], gagal = [];
+  runs.forEach(function (r) {
+    var v2 = { nama: nama, jenis: 'OFF', kode: 'X', dari: r.dari, sampai: r.sampai, hari: Math.round((r.sampai - r.dari) / 86400000) + 1 };
+    var h = simpanRequestSatu_(ss, v2);
+    if (h.ok) { ok++; tersimpan.push(labelHari_(r.dari) + (r.dari.getTime() === r.sampai.getTime() ? '' : ' s.d. ' + labelHari_(r.sampai))); }
+    else gagal.push(h.msg);
+  });
+  if (!ok) {
+    var alasan = gagal.slice(0, 2);
+    if (dilewati.length) alasan.push('Tanggal ' + dilewati.join(', ') + ' ditutup untuk request.');
+    if (dilewatiPenuh.length) alasan.push('Tanggal ' + dilewatiPenuh.join(', ') + ' sudah penuh (' + kp.ket + ').');
+    return { ok: false, msg: 'Tidak ada tanggal yang bisa disimpan. ' + alasan.join(' ') };
+  }
+  pesan.push('Off tiap ' + label + ' untuk ' + nama + ' tersimpan: ' + tersimpan.join(', ') + '.');
+  if (dilewati.length) pesan.push('Dilewati karena ditutup: ' + dilewati.join(', ') + '.');
+  if (dilewatiPenuh.length) pesan.push('Dilewati karena sudah penuh (' + kp.ket + '): ' + dilewatiPenuh.join(', ') + '.');
+  if (gagal.length) pesan.push(gagal.length + ' tanggal tidak tersimpan: ' + gagal[0]);
+  return { ok: true, msg: pesan.join(' ') };
 }
 
 function simpanRequestSatu_(ss, v) {
