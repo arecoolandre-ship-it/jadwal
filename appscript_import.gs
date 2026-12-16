@@ -992,7 +992,9 @@ function tulisRekapPPM_(tahun, bulan) {
   var r = rekapPPM_(tahun, bulan);
   if (!r.ok) return r;
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(NAMA_REKAP_PPM_) || ss.insertSheet(NAMA_REKAP_PPM_);
+  // satu tab per bulan supaya rekap bulan lain tidak tertimpa; menjalankan ulang bulan yang sama memperbarui tabnya
+  var namaTab = NAMA_REKAP_PPM_ + ' ' + r.namaBulan + ' ' + r.tahun;
+  var sh = ss.getSheetByName(namaTab) || ss.insertSheet(namaTab);
   sh.clear();
   sh.clearFormats();
 
@@ -1035,7 +1037,7 @@ function tulisRekapPPM_(tahun, bulan) {
   sh.setColumnWidth(1, 110);
   for (var c2 = 3; c2 <= 2 + n; c2++) sh.setColumnWidth(c2, 38);
   sh.setColumnWidths(3 + n, 4, 100);
-  return { ok: true, msg: 'Tab "' + NAMA_REKAP_PPM_ + '" diperbarui untuk ' + r.namaBulan + ' ' + r.tahun + '.', sheet: NAMA_REKAP_PPM_ };
+  return { ok: true, msg: 'Tab "' + namaTab + '" diperbarui. Rekap bulan lain tidak tertimpa.', sheet: namaTab };
 }
 
 // Bisa dijalankan dari menu Sheet / editor: rekap bulan ini (zona Asia/Jakarta).
