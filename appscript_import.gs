@@ -1979,6 +1979,31 @@ function buatJadwalOtomatis_(req) {
       nReq++;
     });
   }
+  // Off tetap per orang (hari dalam seminggu): dipasang sampai jatah Off periode habis, sisanya tetap kerja
+  var catOff = [];
+  var offTetap = (req.offTetap && typeof req.offTetap === 'object') ? req.offTetap : {};
+  var statusDari = {};
+  st.daftar.forEach(function (x) { statusDari[String(x.nama).trim().toUpperCase()] = x.status; });
+  var NAMA_HARI_ = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  Object.keys(offTetap).forEach(function (kn) {
+    var nm = String(kn).trim().toUpperCase(), hk = Math.floor(Number(offTetap[kn])) - 1;
+    if (!(hk >= 0 && hk <= 6)) return;
+    if (statusDari[nm] === undefined) { catOff.push(nm + ': nama tidak ditemukan di daftar staf, Off tetap dilewati.'); return; }
+    var km = (statusDari[nm] === 'KONTRAK' || statusDari[nm] === 'MAGANG');
+    fixed[nm] = fixed[nm] || {};
+    var ada = 0;
+    Object.keys(fixed[nm]).forEach(function (l) { if (fixed[nm][l] === 'X') ada++; });
+    var dipasang = 0, tinggal = [];
+    for (var t = sk.awal.getTime(); t <= sk.akhir.getTime(); t += 86400000) {
+      var dt = new Date(t);
+      if (hariKe_(dt) !== hk) continue;
+      var lb = labelHari_(dt);
+      if (fixed[nm][lb]) continue;
+      if (km && ada >= off) { tinggal.push(lb); continue; }
+      fixed[nm][lb] = 'X'; ada++; dipasang++;
+    }
+    catOff.push(nm + ': Off tetap tiap ' + NAMA_HARI_[hk] + ' dipasang ' + dipasang + ' hari' + (tinggal.length ? '; ' + NAMA_HARI_[hk] + ' ' + tinggal.join(', ') + ' tetap masuk karena jatah Off ' + off + ' hari sudah habis.' : '.'));
+  });
   // hari kerja bulan awal yang sudah ada di jadwal berjalan (untuk batas bulanan)
   var prior = {};
   Object.keys(ref.teams).forEach(function (tk) {
@@ -1996,6 +2021,14 @@ function buatJadwalOtomatis_(req) {
   var hasil = bangunJadwal_({ awal: sk.awal, akhir: sk.akhir, staf: st.daftar, urutTim: st.urutTim, ref: ref, fixed: fixed, off: off, prior: prior, kebutuhan: keb.peta, liburTambahan: liburTambahan_() });
   if (keb.tanpa.length) hasil.peringatan.unshift('Tim ' + keb.tanpa.join(', ') + ' tidak ada di tab "' + NAMA_KEBUTUHAN_ + '", memakai pola periode lalu. Samakan nama tim bila perlu.');
   if (keb.tidakAda.length) hasil.peringatan.unshift('Di tab "' + NAMA_KEBUTUHAN_ + '" ada tim yang tidak cocok dengan jadwal: ' + keb.tidakAda.join(', ') + '.');
+  if (catOff.length) {
+    var gridCek = { dates: hasil.dates, days: hasil.days, teams: {} };
+    if (Array.isArray(hasil.teams)) hasil.teams.forEach(function (t) { gridCek.teams[t.name] = {}; t.people.forEach(function (pp) { gridCek.teams[t.name][pp.name] = pp.codes; }); });
+    else gridCek.teams = hasil.teams;
+    var kurang = cekGrid_(gridCek, ss).filter(function (x) { return x.jenis === 'kurang'; });
+    if (kurang.length) catOff.push('Dengan Off tetap ini ada ' + kurang.length + ' kekurangan shift tim, contoh: ' + kurang.slice(0, 3).map(function (x) { return x.pesan; }).join('; ') + '. Lihat tombol Cek pada draf.');
+    hasil.peringatan = catOff.concat(hasil.peringatan);
+  }
   var simpan = simpanDraf_({ dates: hasil.dates, days: hasil.days, teams: hasil.teams });
 
   var cat = hasil.peringatan.slice(0, 12);

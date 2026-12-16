@@ -259,6 +259,7 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 <h3 class="imph">Buat jadwal otomatis (draf)</h3>
 <div class="sub">Membuat draf periode berikutnya. Periode berjalan tidak berubah sampai kamu klik Aktifkan.</div><details><summary>Lihat aturan lengkap</summary><div class="sub">Membuat draf periode berikutnya. Jumlah orang per shift tiap tim diambil dari tab &quot;Kebutuhan Shift&quot; (bisa kamu ubah); tim yang tidak ada di tab itu mengikuti periode lalu. Kontrak &amp; magang hanya CF, CG, EG, DN, FP (tanpa CK/CL/EF); jam pendek (EG pagi / FP siang) persis sebanyak jumlah Off, tersebar merata, maks 1 orang per tim per hari. PPM &amp; PKL tanpa jam pendek. PKL Jumat–Minggu hanya CF sampai CK, maks 12 hari per bulan. PPM maks 15 hari per bulan. Pagi 2 orang = salah satunya CG. Hari libur/perayaan memakai pola Minggu. Magang diusahakan ada pendamping; siang tidak langsung pagi; request staff dipakai. Hasilnya hanya draf: periode berjalan tidak berubah sampai kamu klik Aktifkan.</div></details>
 <div class="rqform"><label>Jumlah Off kontrak &amp; magang per periode<select id="autoOff"><option value="5">5 hari</option><option value="4">4 hari</option></select></label></div>
+<details id="offTetapDet"><summary>Off tetap per orang (opsional)</summary><div class="sub">Pilih nama dan hari Off tetapnya, misalnya Wynda Senin, Yohan Selasa. Off dipasang di hari itu sampai jatah Off periode habis. Kalau hari itu ada lebih banyak dari jatah (misal 5 Senin, jatah 4), Senin terakhir tetap masuk dan diberi shift. Isian ini hanya dipakai untuk pembuatan kali ini.</div><div id="offTetapList"></div><div class="impbtns"><button type="button" class="install" id="offTetapAdd">+ Tambah orang</button></div></details>
 <div class="impbtns"><button class="install" id="autoStaf">Periksa daftar staf</button><button class="install pri" id="autoGo">Buat jadwal otomatis</button></div>
 <div class="impmsg" id="impMsg4" style="white-space:pre-wrap"></div>
 </div><div class="imppane" data-p="libur" hidden>
@@ -594,11 +595,16 @@ function impMsg4(t,cls){const m=el('impMsg4');m.textContent=t||'';m.className='i
 el('autoStaf').onclick=async()=>{if(!impNeed(impMsg4))return;impMsg4('Memeriksa daftar staf…');el('autoStaf').disabled=true;
 try{const j=await impPost({action:'siapkanStaf',pin:el('impPin').value});impMsg4(j.msg,j.ok?'okk':'err')}catch(e){impMsg4('Gagal terhubung: '+e.message,'err')}finally{el('autoStaf').disabled=false}};
 async function autoBuat(timpa){if(!impNeed(impMsg4))return;impMsg4('Membuat jadwal… ini bisa beberapa detik.');el('autoGo').disabled=true;
-try{const j=await impPost({action:'buatJadwal',pin:el('impPin').value,off:+el('autoOff').value,timpa:!!timpa});
+try{const j=await impPost({action:'buatJadwal',pin:el('impPin').value,off:+el('autoOff').value,timpa:!!timpa,offTetap:offTetapAmbil()});
 if(j.perluTimpa){if(confirm(j.msg+'\n\nTimpa draf itu dengan jadwal otomatis?')){el('autoGo').disabled=false;return autoBuat(true)}impMsg4('Dibatalkan. Draf lama tidak diubah.');return}
 if(!j.ok){impMsg4(j.msg,'err');return}
 impMsg4(j.msg+((j.catatan&&j.catatan.length)?'\n\nCatatan untuk dicek:\n• '+j.catatan.join('\n• '):''),'okk');
 impList()}catch(e){impMsg4('Gagal terhubung: '+e.message,'err')}finally{el('autoGo').disabled=false}}
+function offTetapAmbil(){const o={};document.querySelectorAll('#offTetapList .otrow').forEach(r=>{const n=r.querySelector('.otn').value,h=r.querySelector('.oth').value;if(n&&h)o[n]=+h});return o}
+function offTetapNama(){const a=[];try{Object.keys(DATA.teams).forEach(t=>Object.keys(DATA.teams[t]).forEach(n=>a.push(n)))}catch(e){}return a.sort()}
+el('offTetapAdd').onclick=()=>{const d=document.createElement('div');d.className='otrow';d.style.cssText='display:flex;gap:6px;margin:6px 0;align-items:center';
+d.innerHTML='<select class="otn" style="flex:2"><option value="">Pilih nama…</option>'+offTetapNama().map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><select class="oth" style="flex:1">'+['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map((h,i)=>'<option value="'+(i+1)+'">'+h+'</option>').join('')+'</select><button type="button" class="install" aria-label="Hapus baris">✕</button>';
+d.querySelector('button').onclick=()=>d.remove();el('offTetapList').appendChild(d)};
 el('autoGo').onclick=()=>autoBuat(false);
 </script>
 <script>
