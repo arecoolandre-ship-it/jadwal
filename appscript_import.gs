@@ -26,9 +26,11 @@ function parseJadwalImp_(rows) {
     if (team && first && !/^KODE SHIFT$/i.test(first) && !/^WAKTU$/i.test(first)) teams[team][first] = a.slice(1);
   }
   if (!dates) return null;
-  var n = dates.length;
+  var n = dates.indexOf('');
+  if (n < 0) n = dates.length;
   while (n && dates[n - 1] === '') n--;
   dates = dates.slice(0, n);
+  Object.keys(teams).forEach(function (tk) { Object.keys(teams[tk]).forEach(function (nm) { teams[tk][nm] = teams[tk][nm].slice(0, n); while (teams[tk][nm].length < n) teams[tk][nm].push(''); }); });
   days = (days || []).slice(0, n).map(function (x) { var v = String(x || '').toUpperCase(); return IMP_HARI_.indexOf(v) >= 0 ? v : ''; });
   while (days.length < n) days.push('');
   return { dates: dates, days: days, teams: teams };
@@ -82,6 +84,7 @@ function doPost(e) {
       if (aksi === 'cekPin') return out({ ok: true });
       if (aksi === 'daftarJadwal') return out(daftarJadwal_());
       if (aksi === 'totalOff') return out(totalOffPjk_(req));
+      if (aksi === 'pasangTotal') return out(pasangTotal_(req));
       if (aksi === 'ubahSel') return out(ubahSel_(req));
       if (aksi === 'liburGet') return out(liburGet_());
       if (aksi === 'liburSimpan') return out(liburSimpan_(req.teks));
@@ -154,6 +157,7 @@ function simpanDraf_(req) {
 
   var jumlahOrang = tulisBaris_(sheet, req);
   var nReq = terapkanSemuaRequest_(ss, sheet); // request off/cuti yang sudah masuk dipasang lagi di draf baru
+  try { pasangTotalDraf_(sheet, req.jatah); } catch (e) { /* total hanya bantuan, jangan gagalkan simpan draf */ }
 
   var aktif = bacaPeriode_(cariSheet1_(ss));
   var catatan = '';
@@ -1328,6 +1332,77 @@ function totalOffPjk_(req) {
 }
 
 
+// ----- Kolom TOTAL OFF & PJK langsung di sheet draf (rumus, ikut berubah saat jadwal diedit manual) -----
+var KOL_TOTAL_OFF_ = 'OFF', KOL_TOTAL_PJK_ = 'PJK';
+
+function pasangTotalDraf_(sheet, jatah) {
+  jatah = Number(jatah) === 4 ? 4 : 5;
+  var ss = sheet.getParent();
+  var g = sheet.getDataRange().getDisplayValues();
+  var hr = -1, i;
+  for (i = 0; i < g.length; i++) if (String(g[i][0]).trim().toUpperCase() === 'NAMA') { hr = i; break; }
+  if (hr < 0) return { ok: false, msg: 'Header NAMA tidak ditemukan.' };
+  var n = 0;
+  for (var j = 1; j < g[hr].length; j++) { if (String(g[hr][j]).trim() === '') break; n++; }
+  if (!n) return { ok: false, msg: 'Kolom tanggal tidak ditemukan.' };
+  var kOff = n + 3, kPjk = n + 4; // 1-based: n+1 = kolom tanggal terakhir, n+2 = kolom kosong pemisah
+  var status = {}, adaStaf = false;
+  var shStaf = ss.getSheetByName(NAMA_STAF_);
+  if (shStaf) { adaStaf = true; bacaStaf_(shStaf).forEach(function (x) { status[x.nama] = x.status; }); }
+  // bersihkan kolom total lama (kalau dipasang ulang)
+  var lebar = Math.max(sheet.getMaxColumns(), kPjk);
+  if (lebar > n + 1) sheet.getRange(1, n + 2, sheet.getMaxRows(), lebar - (n + 1)).clear();
+  sheet.setConditionalFormatRules([]);
+  if (sheet.getMaxColumns() < kPjk) sheet.insertColumnsAfter(sheet.getMaxColumns(), kPjk - sheet.getMaxColumns());
+  var kolAwal = sheet.getRange(1, 2).getA1Notation().replace(/\d+/, '');
+  var kolAkhir = sheet.getRange(1, n + 1).getA1Notation().replace(/\d+/, '');
+  var kolJatah = sheet.getRange(1, kPjk).getA1Notation(); // sel jatah: baris 1, kolom PJK
+  var jatahAbs = '$' + kolJatah.replace(/\d+/, '') + '$1';
+  var blok = [], baris = 0, firstTitle = -1, headerRows = [];
+  var isi = [];
+  for (i = 0; i < g.length; i++) {
+    var a = String(g[i][0]).trim(), up = a.toUpperCase(), row = ['', ''];
+    if (/^TIM\s/.test(up)) { if (firstTitle < 0) firstTitle = i; }
+    else if (up === 'NAMA') {
+      var tgl = String(g[i][1] || '').trim();
+      var cekHari = IMP_HARI_.indexOf(tgl.toUpperCase()) >= 0;
+      if (!cekHari) { row = [KOL_TOTAL_OFF_, KOL_TOTAL_PJK_]; headerRows.push(i + 1); }
+    } else if (a && !/^KODE SHIFT$/.test(up) && !/^WAKTU$/.test(up)) {
+      var stt = status[up];
+      var tampil = adaStaf ? (stt === 'KONTRAK' || stt === 'MAGANG') : true;
+      if (tampil) {
+        var rg = kolAwal + (i + 1) + ':' + kolAkhir + (i + 1);
+        row = ['=COUNTIF(' + rg + ',"X")', '=COUNTIF(' + rg + ',"EG*")+COUNTIF(' + rg + ',"FP*")'];
+      }
+    }
+    isi.push(row);
+  }
+  sheet.getRange(1, kOff, g.length, 2).setValues(isi);
+  sheet.getRange(1, kOff, g.length, 2).setHorizontalAlignment('center').setFontWeight('bold');
+  headerRows.forEach(function (r) { sheet.getRange(r, kOff, 1, 2).setBackground('#ffe9a8'); });
+  sheet.setColumnWidths(kOff, 2, 60);
+  // sel jatah (baris 1): label di kolom OFF, angka di kolom PJK
+  var cJ = sheet.getRange(1, kOff, 1, 2);
+  cJ.setValues([['JATAH', jatah]]).setBackground('#fff2cc').setFontWeight('bold').setHorizontalAlignment('center');
+  sheet.getRange(1, kPjk).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['4', '5'], true).setAllowInvalid(false).build());
+  sheet.getRange(1, kPjk).setValue(jatah);
+  var rng = sheet.getRange(2, kOff, Math.max(1, g.length - 1), 2);
+  var tl = rng.getA1Notation().split(':')[0].replace(/\$/g, '');
+  var hijau = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(' + tl + '),' + tl + '=' + jatahAbs + ')').setBackground('#b7e1cd').setRanges([rng]).build();
+  var merah = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER(' + tl + '),' + tl + '<>' + jatahAbs + ')').setBackground('#f4a7a0').setRanges([rng]).build();
+  sheet.setConditionalFormatRules([hijau, merah]);
+  return { ok: true, msg: 'Kolom OFF dan PJK dipasang di "' + sheet.getName() + '" (jatah ' + jatah + '). Ubah angka JATAH di baris 1 kalau berbeda.' };
+}
+
+function pasangTotal_(req) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), nama = String(req.nama || '');
+  if (nama.indexOf(AWALAN_DRAF_) !== 0) return { ok: false, msg: 'Pilih sebuah draf.' };
+  var sh = ss.getSheetByName(nama);
+  if (!sh) return { ok: false, msg: 'Draf tidak ditemukan.' };
+  return pasangTotalDraf_(sh, req.off);
+}
+
+
 function samaTanggal_(a, b) {
   a = String(a).trim(); b = String(b).trim();
   if (a.toLowerCase() === b.toLowerCase()) return true;
@@ -2073,7 +2148,7 @@ function buatJadwalOtomatis_(req) {
     if (kurang.length) catOff.push('Dengan Off tetap ini ada ' + kurang.length + ' kekurangan shift tim, contoh: ' + kurang.slice(0, 3).map(function (x) { return x.pesan; }).join('; ') + '. Lihat tombol Cek pada draf.');
     hasil.peringatan = catOff.concat(hasil.peringatan);
   }
-  var simpan = simpanDraf_({ dates: hasil.dates, days: hasil.days, teams: hasil.teams });
+  var simpan = simpanDraf_({ dates: hasil.dates, days: hasil.days, teams: hasil.teams, jatah: off });
 
   var cat = hasil.peringatan.slice(0, 12);
   if (hasil.peringatan.length > 12) cat.push('… dan ' + (hasil.peringatan.length - 12) + ' catatan lain.');
