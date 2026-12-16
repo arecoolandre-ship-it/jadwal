@@ -81,6 +81,7 @@ function doPost(e) {
       if (aksi === 'buatJadwal') return out(buatJadwalOtomatis_(req));
       if (aksi === 'cekPin') return out({ ok: true });
       if (aksi === 'daftarJadwal') return out(daftarJadwal_());
+      if (aksi === 'totalOff') return out(totalOffPjk_(req));
       if (aksi === 'ubahSel') return out(ubahSel_(req));
       if (aksi === 'liburGet') return out(liburGet_());
       if (aksi === 'liburSimpan') return out(liburSimpan_(req.teks));
@@ -1283,6 +1284,49 @@ function daftarJadwal_() {
     .reverse();
   return { ok: true, aktif: aktif, arsip: arsip, draf: draf };
 }
+
+// Total Off (X) dan jam pendek (EG/FP) tiap kontrak & magang pada satu jadwal, dibanding jatah Off periode.
+function totalOffPjk_(req) {
+  var jatah = Number(req.off);
+  if (jatah !== 4 && jatah !== 5) return { ok: false, msg: 'Jatah Off harus 4 atau 5.' };
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var nama = String(req.nama || '');
+  var sh = nama ? ((nama.indexOf(AWALAN_DRAF_) === 0 || nama.indexOf('Arsip ') === 0) ? ss.getSheetByName(nama) : null) : cariSheet1_(ss);
+  if (!sh) return { ok: false, msg: 'Jadwal tidak ditemukan.' };
+  var d = parseJadwalImp_(sh.getDataRange().getDisplayValues());
+  if (!d) return { ok: false, msg: 'Jadwal tidak terbaca.' };
+  var shStaf = ss.getSheetByName(NAMA_STAF_);
+  if (!shStaf) return { ok: false, msg: 'Tab "' + NAMA_STAF_ + '" belum ada, jadi status Kontrak/Magang belum diketahui. Buat jadwal otomatis atau klik Periksa daftar staf dulu.' };
+  var status = {};
+  bacaStaf_(shStaf).forEach(function (x) { status[x.nama] = x.status; });
+  var list = [], lewat = 0, tanpa = 0;
+  Object.keys(d.teams).forEach(function (t) {
+    Object.keys(d.teams[t]).forEach(function (n) {
+      var N = String(n).trim().toUpperCase(), stt = status[N];
+      if (stt === undefined) { tanpa++; return; }
+      if (stt !== 'KONTRAK' && stt !== 'MAGANG') { lewat++; return; }
+      var off = 0, pjk = 0, kosong = 0;
+      d.dates.forEach(function (l, i) {
+        var v = String(d.teams[t][n][i] == null ? '' : d.teams[t][n][i]).trim();
+        if (!v) { kosong++; return; }
+        var k = kodeDasar_(v);
+        if (k === 'X') off++;
+        else if (k === 'EG' || k === 'FP') pjk++;
+      });
+      var ket = [];
+      if (off < jatah) ket.push('Off kurang ' + (jatah - off));
+      if (off > jatah) ket.push('Off lebih ' + (off - jatah));
+      if (pjk < jatah) ket.push('PJK kurang ' + (jatah - pjk));
+      if (pjk > jatah) ket.push('PJK lebih ' + (pjk - jatah));
+      if (kosong) ket.push(kosong + ' hari masih kosong');
+      list.push({ nama: n, tim: timNorm_(t), status: stt, off: off, pjk: pjk, ok: ket.length === 0, ket: ket.join(', ') });
+    });
+  });
+  list.sort(function (a, b) { return (a.ok === b.ok ? 0 : (a.ok ? 1 : -1)) || (a.tim < b.tim ? -1 : a.tim > b.tim ? 1 : 0); });
+  var bermasalah = list.filter(function (x) { return !x.ok; }).length;
+  return { ok: true, nama: nama || sh.getName(), awal: d.dates[0], akhir: d.dates[d.dates.length - 1], jatah: jatah, list: list, bermasalah: bermasalah, dilewati: lewat, tanpaStatus: tanpa };
+}
+
 
 function samaTanggal_(a, b) {
   a = String(a).trim(); b = String(b).trim();

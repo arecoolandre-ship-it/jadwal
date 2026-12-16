@@ -674,12 +674,22 @@ el('ckWrap').classList.add('open')}
 async function ckJalan(judul,body){el('ckJudul').textContent=judul;el('ckBody').innerHTML='<div class="sub">Memeriksa…</div>';el('ckWrap').classList.add('open');
 try{ckTampil(judul,await impPost(body))}catch(e){ckTampil(judul,{ok:false,msg:'Gagal terhubung: '+e.message})}}
 el('ckTutup').onclick=()=>el('ckWrap').classList.remove('open');
+/* ----- Total Off & PJK ----- */
+async function totJalan(nama,jatah){el('ckJudul').textContent='Total Off & PJK '+(nama||'(berjalan)');el('ckBody').innerHTML='<div class="sub">Menghitung…</div>';el('ckWrap').classList.add('open');
+try{const j=await impPost({action:'totalOff',pin:el('impPin').value,nama,off:jatah});
+if(!j.ok){el('ckBody').innerHTML='<div class="impmsg err">'+esc(j.msg||'Gagal.')+'</div>';return}
+const pil='<label style="display:flex;gap:6px;align-items:center;font-weight:700;margin:6px 0">Jatah Off/PJK <select id="totJatah" style="width:auto"><option value="5"'+(jatah===5?' selected':'')+'>5 hari</option><option value="4"'+(jatah===4?' selected':'')+'>4 hari</option></select><button type="button" class="install" id="totUlang">Hitung ulang</button></label>';
+const rg='<div class="sub" style="margin:4px 0">Periode '+esc(j.awal)+' s.d. '+esc(j.akhir)+'. '+(j.bermasalah?'<b>'+j.bermasalah+' dari '+j.list.length+' staf belum sesuai</b>.':'<b>Semua '+j.list.length+' staf sudah sesuai</b>.')+(j.dilewati?' PPM/PKL ('+j.dilewati+' orang) tidak dihitung.':'')+(j.tanpaStatus?' '+j.tanpaStatus+' orang tidak ada di tab Staf, dilewati.':'')+'</div>';
+const tb='<table class="tottb" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left">Nama</th><th>Tim</th><th>Off</th><th>PJK</th><th style="text-align:left">Keterangan</th></tr></thead><tbody>'+j.list.map(x=>'<tr style="background:'+(x.ok?'rgba(60,170,90,.16)':'rgba(220,70,60,.16)')+'"><td><b>'+esc(x.nama)+'</b></td><td style="text-align:center">'+esc(x.tim)+'</td><td style="text-align:center">'+x.off+'/'+j.jatah+'</td><td style="text-align:center">'+x.pjk+'/'+j.jatah+'</td><td>'+(x.ok?'✓ sesuai':esc(x.ket))+'</td></tr>').join('')+'</tbody></table>';
+el('ckBody').innerHTML=pil+rg+tb;el('totUlang').onclick=()=>totJalan(nama,+el('totJatah').value)}
+catch(e){el('ckBody').innerHTML='<div class="impmsg err">Gagal terhubung: '+esc(e.message)+'</div>'}}
+el('impDrafs').addEventListener('click',e=>{const b=e.target.closest('button[data-act="tot"]');if(!b)return;e.stopImmediatePropagation();totJalan(b.closest('.impdraf').dataset.n,+el('autoOff').value||5)},true);
 const _impCheck=impCheck;impCheck=function(){_impCheck();el('impCek').disabled=!imp||imp.bad||!el('impPin').value};
 el('impCek').onclick=()=>{if(!imp)return;const sel=[...document.querySelectorAll('#impMap select')];
 ckJalan('Cek jadwal dari Excel',{action:'cekJadwal',pin:el('impPin').value,dates:imp.dates,days:imp.days,teams:imp.blocks.map((b,i)=>({name:(sel[i]&&sel[i].value)||('TIM '+(b.title||'X').toUpperCase()),people:b.people}))})};
 const _drafClick=el('impDrafs').onclick;
 el('impDrafs').addEventListener('click',e=>{const b=e.target.closest('button[data-act="cek"]');if(!b)return;e.stopImmediatePropagation();const nama=b.closest('.impdraf').dataset.n;ckJalan('Cek jadwal '+(nama||'berjalan'),{action:'cekJadwal',pin:el('impPin').value,nama})},true);
-const _impList=impList;impList=async function(){await _impList();document.querySelectorAll('#impDrafs .impdraf').forEach(r=>{if(r.querySelector('[data-act="cek"]'))return;const x=r.querySelector('[data-act="xls"]');if(x)x.insertAdjacentHTML('beforebegin','<button class="install" data-act="cek">Cek</button>')})};
+const _impList=impList;impList=async function(){await _impList();document.querySelectorAll('#impDrafs .impdraf').forEach(r=>{if(r.querySelector('[data-act="cek"]'))return;const x=r.querySelector('[data-act="xls"]');if(x)x.insertAdjacentHTML('beforebegin','<button class="install" data-act="cek">Cek</button><button class="install" data-act="tot">Total Off/PJK</button>')})};
 
 /* ----- Edit lanjutan: urungkan + tukar 2 sel + cek ----- */
 function edBar(t,cls){const m=el('edBarMsg');m.textContent=t||'';m.className='impmsg'+(cls?' '+cls:'')}
