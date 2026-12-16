@@ -1274,7 +1274,14 @@ function daftarJadwal_() {
       return { nama: sh.getName(), awal: p ? p.awal : '?', akhir: p ? p.akhir : '?', orang: p ? p.orang : 0, terbaca: !!p };
     })
     .reverse();
-  return { ok: true, aktif: aktif, arsip: arsip };
+  var draf = ss.getSheets()
+    .filter(function (sh) { return sh.getName().indexOf(AWALAN_DRAF_) === 0; })
+    .map(function (sh) {
+      var p = bacaPeriode_(sh);
+      return { nama: sh.getName(), awal: p ? p.awal : '?', akhir: p ? p.akhir : '?', orang: p ? p.orang : 0, terbaca: !!p };
+    })
+    .reverse();
+  return { ok: true, aktif: aktif, arsip: arsip, draf: draf };
 }
 
 function samaTanggal_(a, b) {

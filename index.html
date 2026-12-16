@@ -481,6 +481,7 @@ function dlNeed(){if(!IMPORT_URL){dlMsg('URL Apps Script belum diisi di index.ht
 el('dlMuat').onclick=async()=>{if(!dlNeed())return;dlMsg('Memuat daftar periode…');el('dlMuat').disabled=true;
 try{const j=await impPost({action:'daftarJadwal',pin:el('dlPin').value});if(!j.ok){dlMsg(j.msg||'Gagal memuat.','err');return}
 const o=[];if(j.aktif)o.push('<option value="__aktif__">Berjalan: '+esc(j.aktif.awal)+' s.d. '+esc(j.aktif.akhir)+'</option>');
+(j.draf||[]).filter(a=>a.terbaca).forEach(a=>o.push('<option value="'+esc(a.nama)+'">Draf (belum aktif): '+esc(a.awal)+' s.d. '+esc(a.akhir)+'</option>'));
 j.arsip.filter(a=>a.terbaca).forEach(a=>o.push('<option value="'+esc(a.nama)+'">Arsip: '+esc(a.awal)+' s.d. '+esc(a.akhir)+'</option>'));
 el('dlPeriode').innerHTML=o.join('')||'<option value="">Belum ada jadwal</option>';el('dlUnduh').disabled=!o.length;
 dlMsg(o.length?'Pilih periode lalu klik Unduh Excel. '+(j.arsip.length?'':'Belum ada arsip: arsip dibuat saat kamu mengaktifkan draf baru.'):'Belum ada jadwal.','okk')}
@@ -489,7 +490,7 @@ function muatExcelJS(){return window.ExcelJS?Promise.resolve():new Promise((ok,g
 el('dlUnduh').onclick=async()=>{if(!dlNeed())return;
 const v=el('dlPeriode').value;if(!v)return;const nama=v==='__aktif__'?'':v;el('dlUnduh').disabled=true;dlMsg('Menyiapkan laporan Excel…');
 try{await muatExcelJS();const j=await impPost({action:'ambilJadwal',pin:el('dlPin').value,nama});if(!j.ok){dlMsg(j.msg||'Gagal mengambil jadwal.','err');return}
-const r=await tulisLaporan(window.ExcelJS,j,INFO,nama?'Arsip_':'','JADWAL SHIFT FANTASTIC 4');
+const r=await tulisLaporan(window.ExcelJS,j,INFO,nama?(nama.indexOf('Draf ')===0?'Draf_':'Arsip_'):'','JADWAL SHIFT FANTASTIC 4');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=r.fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
 dlMsg('File '+r.fn+' diunduh.','okk')}
 catch(e){dlMsg('Gagal: '+e.message,'err')}finally{el('dlUnduh').disabled=false}};
