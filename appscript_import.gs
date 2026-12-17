@@ -95,6 +95,8 @@ function doPost(e) {
       if (aksi === 'kuotaSimpan') return out(kuotaSimpan_(req.kuota));
       if (aksi === 'cekJadwal') return out(cekJadwal_(req));
       if (aksi === 'riwayatUbah') return out(riwayatUbah_());
+      if (aksi === 'notifDraf') return out(notifDraf_());
+      if (aksi === 'notifKirim') return out(notifKirim_());
       if (aksi === 'urungkanUbah') return out(urungkanUbah_(req));
       if (aksi === 'tukarSel') return out(tukarSel_(req));
       if (aksi === 'tukarAjukan') return out(tukarAjukan_(req));
@@ -1453,10 +1455,87 @@ function catatRiwayat_(ss, nama, tim, tgl, lama, baru, status, grup) {
     if (String(kepala[7] || '') !== 'Grup') rw.getRange(1, 7, 1, 2).setValues([['Status', 'Grup']]).setFontWeight('bold').setBackground('#fff0b8');
   }
   var baris = rw.getLastRow() + 1;
-  var rg = rw.getRange(baris, 1, 1, 8);
+  siapkanKolomNotif_(rw);
+  var rg = rw.getRange(baris, 1, 1, 9);
   rg.setNumberFormat('@');
-  rg.setValues([[Utilities.formatDate(new Date(), IMP_TZ_, 'yyyy-MM-dd HH:mm'), nama, tim, tgl, lama, baru, status || '', grup || '']]);
+  rg.setValues([[Utilities.formatDate(new Date(), IMP_TZ_, 'yyyy-MM-dd HH:mm'), nama, tim, tgl, lama, baru, status || '', grup || '', '']]);
   return baris;
+}
+
+// ----- Notifikasi gabungan perubahan jadwal (kolom "Notif" di tab Riwayat Ubah) -----
+// Baris lama sebelum fitur ini dianggap sudah dikirim ('lama').
+function siapkanKolomNotif_(rw) {
+  var k = rw.getRange(1, 9).getValues()[0][0];
+  if (String(k) === 'Notif') return;
+  rw.getRange(1, 9).setValue('Notif').setFontWeight('bold').setBackground('#fff0b8');
+  var n = rw.getLastRow() - 1;
+  if (n > 0) {
+    var rg = rw.getRange(2, 9, n, 1);
+    rg.setNumberFormat('@');
+    var v = []; for (var i = 0; i < n; i++) v.push(['lama']);
+    rg.setValues(v);
+  }
+}
+
+// Kumpulkan perubahan yang belum diberitahukan; gabung per orang + tanggal (kode lama awal → kode baru akhir).
+function notifTertunda_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), rw = ss.getSheetByName(NAMA_RIWAYAT_);
+  if (!rw || rw.getLastRow() < 2) return { baris: [], item: [] };
+  siapkanKolomNotif_(rw);
+  var g = rw.getDataRange().getDisplayValues(), peta = {}, urut = [], baris = [];
+  for (var i = 1; i < g.length; i++) {
+    var st = String(g[i][6] || ''), nf = String(g[i][8] || '');
+    if (nf || st === 'Tukar') continue;
+    baris.push(i + 1);
+    var key = String(g[i][1]).toUpperCase() + '|' + g[i][2] + '|' + g[i][3];
+    if (!peta[key]) { peta[key] = { nama: g[i][1], tim: g[i][2], tanggal: g[i][3], lama: g[i][4], baru: g[i][5] }; urut.push(key); }
+    else peta[key].baru = g[i][5];
+  }
+  var item = [];
+  urut.forEach(function (k) { if (peta[k].lama !== peta[k].baru) item.push(peta[k]); });
+  return { baris: baris, item: item };
+}
+
+function susunNotif_(item) {
+  var kontak = bacaKontak_(SpreadsheetApp.getActiveSpreadsheet()), orang = {}, urut = [];
+  item.forEach(function (x) {
+    var u = String(x.nama).toUpperCase();
+    if (!orang[u]) { orang[u] = { nama: x.nama, tim: x.tim, baris: [] }; urut.push(u); }
+    orang[u].baris.push(x.tanggal + ': ' + (x.lama || '(kosong)') + ' → ' + (x.baru || '(kosong)'));
+  });
+  var blok = urut.map(function (u) {
+    var o = orang[u], no = kontak[u];
+    return (no ? '@' + no + ' ' : '') + '*' + o.nama + '* (' + String(o.tim).replace(/^TIM\s+/i, '') + ')\n' + o.baris.map(function (b) { return '• ' + b; }).join('\n');
+  });
+  var pesan = [], cur = '';
+  blok.forEach(function (b) {
+    if (cur && (cur.length + b.length) > 2800) { pesan.push(cur); cur = ''; }
+    cur += (cur ? '\n\n' : '') + b;
+  });
+  if (cur) pesan.push(cur);
+  return pesan.map(function (m, i) { return '✏️ *PERUBAHAN JADWAL*' + (pesan.length > 1 ? ' (' + (i + 1) + '/' + pesan.length + ')' : '') + '\n\n' + m + (i === pesan.length - 1 ? '\n\nCek jadwal terbaru di webapp.' : ''); });
+}
+
+function notifDraf_() {
+  var t = notifTertunda_(), pesan = susunNotif_(t.item);
+  var orang = {}; t.item.forEach(function (x) { orang[String(x.nama).toUpperCase()] = 1; });
+  return { ok: true, perubahan: t.item.length, orang: Object.keys(orang).length, pesan: pesan };
+}
+
+function notifKirim_() {
+  var t = notifTertunda_(), rw = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(NAMA_RIWAYAT_);
+  if (!t.baris.length) return { ok: true, msg: 'Tidak ada perubahan baru untuk diberitahukan.', terkirim: 0 };
+  var tandai = function (ket) { t.baris.forEach(function (b) { rw.getRange(b, 9).setNumberFormat('@').setValue(ket); }); };
+  if (!t.item.length) { tandai('batal-net'); return { ok: true, msg: 'Perubahan saling membatalkan (kembali ke kode semula), tidak ada yang perlu dikirim.', terkirim: 0 }; }
+  var pesan = susunNotif_(t.item), ok = 0, err = '';
+  for (var i = 0; i < pesan.length; i++) {
+    var r = kirimWA_(pesan[i]);
+    if (r && r.success) ok++; else { err = (r && r.error) || 'tidak diketahui'; break; }
+  }
+  if (ok < pesan.length) return { ok: false, msg: 'WhatsApp gagal (' + err + '). ' + (ok ? ok + ' dari ' + pesan.length + ' pesan sempat terkirim; ' : '') + 'perubahan belum ditandai terkirim, coba lagi.' };
+  tandai(Utilities.formatDate(new Date(), IMP_TZ_, 'yyyy-MM-dd HH:mm'));
+  var orang = {}; t.item.forEach(function (x) { orang[String(x.nama).toUpperCase()] = 1; });
+  return { ok: true, msg: 'Notifikasi terkirim ke grup: ' + t.item.length + ' perubahan untuk ' + Object.keys(orang).length + ' orang dalam ' + pesan.length + ' pesan.', terkirim: t.item.length };
 }
 
 // Ubah satu sel di Sheet1 (jadwal berjalan) dan catat di tab "Riwayat Ubah".
@@ -1484,11 +1563,11 @@ function ubahSel_(req, opsi) {
   sel.setValue(kode);
   catatRiwayat_(ss, nama, tim, tgl, lama, kode, opsi.status, opsi.grup);
   var wa = '';
-  if (!opsi.tanpaWA && req.wa !== false) {
+  if (opsi.kirimWAdulu === true) {
     var r = kirimWA_('✏️ *PERUBAHAN JADWAL*\n\n' + nama + ' (' + tim.replace(/^TIM\s+/i, '') + ') • ' + tgl + '\n' + (lama || '(kosong)') + ' → ' + (kode || '(kosong)') + '\n\nCek jadwal terbaru di webapp.');
     wa = r && r.success ? ' Pemberitahuan WhatsApp terkirim ke grup.' : ' (WhatsApp gagal: ' + ((r && r.error) || 'tidak diketahui') + '.)';
   }
-  return { ok: true, msg: nama + ' tanggal ' + tgl + ': ' + (lama || '(kosong)') + ' → ' + (kode || '(kosong)') + '. Tersimpan di Sheet1 dan dicatat di tab "' + NAMA_RIWAYAT_ + '".' + wa, lama: lama, baru: kode };
+  return { ok: true, msg: nama + ' tanggal ' + tgl + ': ' + (lama || '(kosong)') + ' → ' + (kode || '(kosong)') + '. Tersimpan di Sheet1.' + (opsi.dariSheet ? '' : ' Notifikasi ke grup dikirim nanti lewat tombol "Kirim notifikasi".') + wa, lama: lama, baru: kode };
 }
 
 // Admin: tukar isi dua sel (dua orang satu tim, tanggal sama) dalam satu langkah.
@@ -1567,11 +1646,11 @@ function urungkanUbah_(req) {
     ringkas.push(r0[1] + ' ' + r0[3] + ': ' + (r0[5] || '(kosong)') + ' → ' + (r0[4] || '(kosong)'));
   }
   var wa = '';
-  if (!req || req.wa !== false) {
+  if (false) {
     var rwa = kirimWA_('↩️ *PERUBAHAN JADWAL DIURUNGKAN*\n\n' + ringkas.join('\n') + '\n\nCek jadwal terbaru di webapp.');
     wa = rwa && rwa.success ? ' Pemberitahuan WhatsApp terkirim ke grup.' : ' (WhatsApp gagal: ' + ((rwa && rwa.error) || 'tidak diketahui') + '.)';
   }
-  return { ok: true, msg: 'Diurungkan: ' + ringkas.join('; ') + '.' + wa };
+  return { ok: true, msg: 'Diurungkan: ' + ringkas.join('; ') + '. Notifikasi ke grup dikirim nanti lewat tombol "Kirim notifikasi".' + wa };
 }
 
 var PPM_KODE_BIASA_ = { P: ['CF', 'CG'], S: ['CK', 'CL'], M: ['DN'] };   // PPM tanpa jam pendek
