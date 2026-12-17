@@ -85,6 +85,7 @@ function doPost(e) {
       if (aksi === 'daftarJadwal') return out(daftarJadwal_());
       if (aksi === 'totalOff') return out(totalOffPjk_(req));
       if (aksi === 'pasangTotal') return out(pasangTotal_(req));
+      if (aksi === 'siapkanKontak') return out(siapkanKontak_());
       if (aksi === 'ubahSel') return out(ubahSel_(req));
       if (aksi === 'liburGet') return out(liburGet_());
       if (aksi === 'liburSimpan') return out(liburSimpan_(req.teks));
@@ -2414,6 +2415,75 @@ function selSheet1_(ss, nama, iso) {
   return hasil || { err: 'Nama ' + nama + ' tidak ada di jadwal berjalan.' };
 }
 
+// ----- WhatsApp pribadi untuk tukar shift (nomor di tab "Kontak WA", baris ADMIN untuk admin) -----
+var NAMA_KONTAK_ = 'Kontak WA';
+var WEBAPP_URL_DEFAULT_ = 'http://andrecool.my.id/jadwal/';
+
+function normNomor_(v) {
+  var d = String(v || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.indexOf('0') === 0) d = '62' + d.slice(1);
+  else if (d.indexOf('8') === 0) d = '62' + d;
+  return (d.length >= 10 && d.length <= 15) ? d : '';
+}
+
+function bacaKontak_(ss) {
+  var sh = ss.getSheetByName(NAMA_KONTAK_), peta = {};
+  if (!sh) return peta;
+  var g = sh.getDataRange().getDisplayValues();
+  for (var i = 1; i < g.length; i++) {
+    var nm = String(g[i][0] || '').trim().toUpperCase(), no = normNomor_(g[i][1]);
+    if (nm && no) peta[nm] = no;
+  }
+  return peta;
+}
+
+// Buat tab "Kontak WA" bila belum ada, berisi baris ADMIN + semua nama di jadwal berjalan; nomor diisi manual.
+function siapkanKontak_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(NAMA_KONTAK_), baru = false;
+  if (!sh) {
+    sh = ss.insertSheet(NAMA_KONTAK_, ss.getNumSheets());
+    sh.getRange(1, 1, 1, 3).setValues([['Nama', 'No. WhatsApp', 'Catatan']]).setFontWeight('bold').setBackground('#fff0b8');
+    sh.getRange(1, 5).setValue('Isi nomor WA tiap staf (contoh 081234567890 atau 6281234567890). Baris ADMIN = nomor admin yang menerima permintaan ACC tukar shift. Dipakai untuk pemberitahuan tukar shift.').setFontColor('#666666');
+    sh.getRange(2, 2, 400, 1).setNumberFormat('@');
+    sh.setFrozenRows(1); sh.setColumnWidth(1, 150); sh.setColumnWidth(2, 170);
+    baru = true;
+  }
+  var ada = {};
+  sh.getDataRange().getDisplayValues().forEach(function (r, i) { if (i) ada[String(r[0]).trim().toUpperCase()] = 1; });
+  var tambah = [];
+  if (!ada['ADMIN']) tambah.push(['ADMIN', '', 'nomor admin (penerima permintaan ACC)']);
+  try {
+    var sh1 = cariSheet1_(ss), d = sh1 ? parseJadwalImp_(sh1.getDataRange().getDisplayValues()) : null;
+    if (d) Object.keys(d.teams).forEach(function (t) { Object.keys(d.teams[t]).forEach(function (n) { var u = String(n).trim().toUpperCase(); if (!ada[u]) { ada[u] = 1; tambah.push([u, '', '']); } }); });
+  } catch (e) { /* abaikan */ }
+  if (tambah.length) {
+    var r0 = sh.getLastRow() + 1;
+    sh.getRange(r0, 1, tambah.length, 3).setValues(tambah);
+    sh.getRange(r0, 2, tambah.length, 1).setNumberFormat('@');
+  }
+  return { ok: true, msg: (baru ? 'Tab "' + NAMA_KONTAK_ + '" dibuat. ' : 'Tab "' + NAMA_KONTAK_ + '" diperbarui. ') + tambah.length + ' nama ditambahkan. Isi kolom No. WhatsApp (baris ADMIN untuk nomor admin).' };
+}
+
+function linkTukar_(no) {
+  var base = PropertiesService.getScriptProperties().getProperty('WEBAPP_URL') || WEBAPP_URL_DEFAULT_;
+  return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'tukar=' + no;
+}
+
+// Kirim WA pribadi ke satu nama (atau 'ADMIN'). Mengembalikan { ok, ket } tanpa pernah melempar error.
+function kirimWAPribadi_(nama, pesan) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), u = String(nama).trim().toUpperCase();
+    var no = bacaKontak_(ss)[u];
+    if (!no) return { ok: false, ket: (u === 'ADMIN' ? 'nomor admin' : 'nomor ' + u) + ' belum diisi di tab "' + NAMA_KONTAK_ + '"' };
+    if (typeof CONFIG === 'undefined' || !CONFIG.FONNTE_TOKEN) return { ok: false, ket: 'token Fonnte tidak ditemukan (Notifikasi.gs)' };
+    var res = UrlFetchApp.fetch('https://api.fonnte.com/send', { method: 'post', headers: { Authorization: CONFIG.FONNTE_TOKEN }, payload: { target: no, message: pesan, countryCode: '62' }, muteHttpExceptions: true });
+    var b = JSON.parse(res.getContentText());
+    return b.status === true ? { ok: true, ket: 'terkirim ke ' + u } : { ok: false, ket: 'Fonnte menolak: ' + (b.reason || res.getContentText()).slice(0, 80) };
+  } catch (e) { return { ok: false, ket: 'gagal kirim: ' + e.message }; }
+}
+
+
 function tukarAjukan_(req) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var p = String(req.pemohon || '').trim().toUpperCase(), t = String(req.teman || '').trim().toUpperCase();
@@ -2442,8 +2512,14 @@ function tukarAjukan_(req) {
   var rg = sh.getRange(no, 1, 1, KOLOM_TUKAR_.length);
   rg.setNumberFormat('@');
   rg.setValues([[Utilities.formatDate(new Date(), IMP_TZ_, 'yyyy-MM-dd HH:mm'), p, t, iso, a.kode, b.kode, 'Menunggu teman', '']]);
-  kirimWA_('🔁 *PERMINTAAN TUKAR SHIFT*\n\n' + p + ' ingin tukar dengan ' + t + ' tanggal ' + tglIndo_(dt) + (timNorm_(a.tim) === timNorm_(b.tim) ? '' : ' (lintas tim: ' + timNorm_(a.tim) + ' & ' + timNorm_(b.tim) + ')') + ':\n' + p + ' ' + a.kode + ' ⇄ ' + t + ' ' + b.kode + '\n\n' + t + ', silakan setujui atau tolak di webapp (tab Request > Tukar shift).');
-  return { ok: true, msg: 'Permintaan tukar dikirim. Menunggu persetujuan ' + t + ' di webapp, lalu admin yang menerapkan.', no: no };
+  var ringkasT = p + ' ingin tukar dengan ' + t + ' tanggal ' + tglIndo_(dt) + (timNorm_(a.tim) === timNorm_(b.tim) ? '' : ' (lintas tim: ' + timNorm_(a.tim) + ' & ' + timNorm_(b.tim) + ')') + ':\n' + p + ' ' + a.kode + ' ⇄ ' + t + ' ' + b.kode;
+  var wp = kirimWAPribadi_(t, '🔁 *PERMINTAAN TUKAR SHIFT*\n\n' + ringkasT + '\n\n' + t + ', buka link ini lalu pilih MAU atau TIDAK:\n' + linkTukar_(no));
+  var ketWA = wp.ok ? ' WhatsApp pribadi ke ' + t + ' terkirim.' : '';
+  if (!wp.ok) {
+    kirimWA_('🔁 *PERMINTAAN TUKAR SHIFT*\n\n' + ringkasT + '\n\n' + t + ', silakan pilih Mau atau Tidak di webapp (tab Request > Tukar shift): ' + linkTukar_(no));
+    ketWA = ' WA pribadi belum terkirim (' + wp.ket + '), jadi pemberitahuan dikirim ke grup.';
+  }
+  return { ok: true, msg: 'Permintaan tukar dikirim. Menunggu persetujuan ' + t + ' di webapp, lalu admin yang menerapkan.' + ketWA, no: no };
 }
 
 function tukarDaftar_(req) {
@@ -2557,8 +2633,16 @@ function tukarJawab_(req) {
   if (f.rec.status !== 'Menunggu teman') return { ok: false, msg: 'Permintaan ini sudah ' + f.rec.status.toLowerCase() + '.' };
   var setuju = req.setuju === true;
   setStatusTukar_(f.sh, f.rec.no, setuju ? 'Disetujui teman' : 'Ditolak teman', '');
-  if (setuju) kirimWA_('✅ *TUKAR SHIFT DISETUJUI TEMAN*\n\n' + f.rec.teman + ' setuju tukar dengan ' + f.rec.pemohon + ' tanggal ' + tglIndo_(bacaIso_(f.rec.tanggal)) + '. Menunggu admin menerapkan di jadwal.');
-  return { ok: true, msg: setuju ? 'Kamu menyetujui tukar. Sekarang menunggu admin menerapkannya.' : 'Permintaan tukar ditolak.' };
+  var tglT = tglIndo_(bacaIso_(f.rec.tanggal)), ketWA = '';
+  if (setuju) {
+    var pesanA = '✅ *TUKAR SHIFT BUTUH ACC*\n\n' + f.rec.teman + ' setuju tukar dengan ' + f.rec.pemohon + ' tanggal ' + tglT + ':\n' + f.rec.pemohon + ' ' + f.rec.kodeP + ' ⇄ ' + f.rec.teman + ' ' + f.rec.kodeT + '\n\nBuka link ini, masuk admin, lalu pilih ACC atau Tolak:\n' + linkTukar_(f.rec.no);
+    var wa = kirimWAPribadi_('ADMIN', pesanA);
+    if (!wa.ok) { kirimWA_('✅ *TUKAR SHIFT DISETUJUI TEMAN*\n\n' + f.rec.teman + ' setuju tukar dengan ' + f.rec.pemohon + ' tanggal ' + tglT + '. Menunggu admin menerapkan di jadwal.'); ketWA = ' (WA ke admin belum terkirim: ' + wa.ket + ', jadi pemberitahuan dikirim ke grup)'; }
+  } else {
+    var wb = kirimWAPribadi_(f.rec.pemohon, '❌ *TUKAR SHIFT DITOLAK TEMAN*\n\n' + f.rec.teman + ' menolak tukar shift tanggal ' + tglT + ' dengan kamu (' + f.rec.pemohon + ' ' + f.rec.kodeP + ' ⇄ ' + f.rec.teman + ' ' + f.rec.kodeT + ').');
+    ketWA = wb.ok ? ' ' + f.rec.pemohon + ' sudah diberi tahu lewat WhatsApp.' : ' (WA ke ' + f.rec.pemohon + ' belum terkirim: ' + wb.ket + ')';
+  }
+  return { ok: true, msg: (setuju ? 'Kamu menyetujui tukar. Sekarang menunggu admin menerapkannya.' : 'Permintaan tukar ditolak.') + ketWA };
 }
 
 function tukarBatal_(req) {
@@ -2591,6 +2675,11 @@ function tukarTolak_(req) {
   var f = cariTukar_(req.no);
   if (!f) return { ok: false, msg: 'Permintaan tukar tidak ditemukan.' };
   if (TUKAR_AKTIF_.indexOf(f.rec.status) < 0) return { ok: false, msg: 'Permintaan ini sudah ' + f.rec.status.toLowerCase() + '.' };
-  setStatusTukar_(f.sh, f.rec.no, 'Ditolak admin', String(req.catatan || '').slice(0, 100));
-  return { ok: true, msg: 'Permintaan tukar ditolak.' };
+  var alasan = String(req.catatan || '').slice(0, 100);
+  setStatusTukar_(f.sh, f.rec.no, 'Ditolak admin', alasan);
+  var psn = '⛔ *TUKAR SHIFT DITOLAK ADMIN*\n\nTukar shift ' + f.rec.pemohon + ' ' + f.rec.kodeP + ' ⇄ ' + f.rec.teman + ' ' + f.rec.kodeT + ' tanggal ' + tglIndo_(bacaIso_(f.rec.tanggal)) + ' tidak disetujui admin.' + (alasan ? '\nAlasan: ' + alasan : '');
+  var w1 = kirimWAPribadi_(f.rec.pemohon, psn), w2 = kirimWAPribadi_(f.rec.teman, psn), gagal = [];
+  if (!w1.ok) gagal.push(f.rec.pemohon + ': ' + w1.ket);
+  if (!w2.ok) gagal.push(f.rec.teman + ': ' + w2.ket);
+  return { ok: true, msg: 'Permintaan tukar ditolak.' + (gagal.length ? ' WA belum terkirim (' + gagal.join('; ') + ').' : ' ' + f.rec.pemohon + ' dan ' + f.rec.teman + ' sudah diberi tahu lewat WhatsApp.') };
 }
