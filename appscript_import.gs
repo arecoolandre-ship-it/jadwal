@@ -1072,6 +1072,8 @@ var KODE_GRUP_DEFAULT_ = { P: 'CF', S: 'CK', M: 'DN' };
 var PKL_MAKS_BULAN_ = 12;
 var PKL_KODE_BOLEH_ = { CF: 1, CG: 1, CK: 1 };   // PKL hanya CF, CG, CK (tanpa jam pendek)
 var KM_KODE_BIASA_ = { P: ['CF', 'CG'], M: ['DN'] };            // kontrak & magang: pagi atau DN/FP, tidak boleh CK/CL
+// Dua orang yang tidak boleh satu shift di hari yang sama (nama diawali tulisan ini; ejaan alternatif disertakan).
+var PASANGAN_BEDA_SHIFT_ = [['ASHILA', 'ASHILLA'], ['ALFARIDA', 'ALFRIDA']];
 var KODE_PENDEK_ = { P: ['EG'], M: ['FP'] };                    // jam pendek kontrak/magang: EG (pagi) dan FP (siang)
 var MAKS_BERUNTUN_ = 7;
 
@@ -1744,6 +1746,20 @@ function bangunJadwal_(o) {
   var urut = (o.urutTim || []).filter(function (t) { return byTim[t]; });
   order.forEach(function (t) { if (urut.indexOf(t) < 0) urut.push(t); });
   var statusKM = function (nama) { return info[nama].status === 'KONTRAK' || info[nama].status === 'MAGANG'; };
+  var mitraBeda = {};
+  urut.forEach(function (tn) {
+    var A = [], B = [];
+    byTim[tn].forEach(function (nm) {
+      var u = String(nm).toUpperCase();
+      if (PASANGAN_BEDA_SHIFT_[0].indexOf(u) >= 0) A.push(nm);
+      if (PASANGAN_BEDA_SHIFT_[1].indexOf(u) >= 0) B.push(nm);
+    });
+    A.forEach(function (a) { B.forEach(function (b) { (mitraBeda[a] = mitraBeda[a] || []).push(b); (mitraBeda[b] = mitraBeda[b] || []).push(a); }); });
+  });
+  var samaDenganMitra = function (nm, g, i) {
+    return (mitraBeda[nm] || []).some(function (m) { return cell[m][i] !== null && grupDari_(cell[m][i]) === g; });
+  };
+  var akhirPekan = function (i) { return !!isLib[i] || wd[i] >= 5; };
   var kodePendek = function (k) { var b = kodeDasar_(k); return KODE_PENDEK_.P.indexOf(b) >= 0 || KODE_PENDEK_.M.indexOf(b) >= 0; };
 
   // pilih kode sesuai aturan status dan pembatasan tim
@@ -1867,11 +1883,11 @@ function bangunJadwal_(o) {
       if (!statusKM(nm)) return;
       var c = cell[nm], ada = 0, kand = [];
       for (var i = 0; i < L; i++) {
-        if (c[i] === null) kand.push(i);
-        else if (kodePendek(c[i])) ada++;
+        if (c[i] === null && !akhirPekan(i)) kand.push(i);   // jam pendek hanya Senin-Jumat (bukan libur)
+        else if (c[i] !== null && kodePendek(c[i])) ada++;
       }
       var perlu = o.off - ada;
-      if (perlu > kand.length) { warn.push(nm + ': hari kerja terlalu sedikit untuk ' + o.off + ' hari jam pendek.'); perlu = kand.length; }
+      if (perlu > kand.length) { warn.push(nm + ': hari kerja Senin-Jumat terlalu sedikit untuk ' + o.off + ' hari jam pendek.'); perlu = kand.length; }
       pendekPlan[nm] = {};
       if (perlu > 0) {
         var step = kand.length / perlu, fase = (idx * 0.9) % step;
@@ -1884,7 +1900,11 @@ function bangunJadwal_(o) {
               if (!pendekPlan[nm][day] && pendekTim[tn][day] === 0) { pilih = day; break; }
             }
           }
-          if (pilih < 0) { warn.push(nm + ': tidak menemukan hari jam pendek yang tidak bentrok dengan rekan satu tim.'); continue; }
+          if (pilih < 0) { // semua hari kerja sudah dipakai rekan: izinkan 2 orang di hari yang paling sepi
+            var minN = 1e9;
+            kand.forEach(function (day) { if (!pendekPlan[nm][day] && pendekTim[tn][day] < minN) { minN = pendekTim[tn][day]; pilih = day; } });
+          }
+          if (pilih < 0) { warn.push(nm + ': tidak menemukan hari kerja (Senin-Jumat) untuk jam pendek.'); continue; }
           pendekPlan[nm][pilih] = true; pendekTim[tn][pilih]++;
         }
       }
@@ -1948,6 +1968,9 @@ function bangunJadwal_(o) {
         if (tidakBoleh(prevGrup[nm], g)) return -1000;
         if (g === 'S' && statusKM(nm)) return -1000; // kontrak & magang tidak boleh CK/CL
         var sk = 0;
+        if (samaDenganMitra(nm, g, i)) sk -= 500;   // pasangan yang tidak boleh satu shift
+        // mitra kontrak/magang yang kemarin Siang tidak bisa Pagi hari ini (hanya bisa Siang): beri dia Siang, aku ambil Pagi
+        if (g === 'M') (mitraBeda[nm] || []).forEach(function (m) { if (cell[m][i] === null && statusKM(m) && prevGrup[m] === 'M') sk -= 300; });
         if (butuh[g] > 0) sk += 100 + butuh[g] * 10;
         if (prevGrup[nm] === g) sk += (beruntun[nm] >= 6 ? 0 : 30);
         sk -= cacahGrup[nm][g] * 0.6;
@@ -1958,6 +1981,7 @@ function bangunJadwal_(o) {
         ['P', 'S', 'M'].forEach(function (g) {
           // magang: ada pendamping, atau shift itu memang hanya butuh 1 orang
           if (hanyaPendamping && !(pendamping[g] >= 1 || dem[g] <= 1)) return;
+          if (hanyaPendamping && samaDenganMitra(nm, g, i)) return;   // tunda dulu: tunggu PPM mengisi shift lain, coba lagi di langkah 4
           var sk = skorGrup(nm, g);
           if (sk > bs) { bs = sk; best = g; }
         });
@@ -1999,6 +2023,7 @@ function bangunJadwal_(o) {
           if (prevGrup[nm] === gKurang && beruntun[nm] > 0 && beruntun[nm] <= 2) sk += 40;
           else if (beruntun[nm] >= 3) sk -= 40;
           sk -= cacahGrup[nm][gKurang] * 0.3;
+          if (samaDenganMitra(nm, gKurang, i)) sk -= 500;
           if (sk > cs) { cs = sk; calon = nm; }
         });
         if (!calon) break;
@@ -2050,6 +2075,7 @@ function bangunJadwal_(o) {
     var sesudah = i < L - 1 ? grupDari_(cell[nm][i + 1]) : null;
     if (ke === 'P' && sebelum === 'M') return false;
     if (ke === 'M' && sesudah === 'P') return false;
+    if (samaDenganMitra(nm, ke, i)) return false;
     var tidakMagang = 0, magang = 0, tidakMagangDi = 0, magangDi = 0;
     byTim[tn].forEach(function (n2) {
       if (n2 === nm) return;
@@ -2108,13 +2134,27 @@ function bangunJadwal_(o) {
   ringkasTim(lebih, 'kelebihan orang (kontrak/magang tidak bisa dikurangi karena jumlah Off tetap)');
   if (tanpaPendamping.length) warn.push('Magang tanpa pendamping ' + tanpaPendamping.length + ' kali. Contoh: ' + tanpaPendamping.slice(0, 3).join(', ') + '.');
 
+  var sudahWarnPasang = {};
+  for (var i7 = 0; i7 < L; i7++) {
+    Object.keys(mitraBeda).forEach(function (nm) {
+      var g = grupDari_(cell[nm][i7]);
+      if (!g) return;
+      mitraBeda[nm].forEach(function (m) {
+        var key = [nm, m].sort().join('|');
+        if (grupDari_(cell[m][i7]) === g && !sudahWarnPasang[key + i7]) {
+          sudahWarnPasang[key + i7] = true;
+          if (nm < m) warn.push(lab[i7] + ': ' + nm + ' dan ' + m + ' satu shift (' + NAMA_GRUP_[g] + ') padahal tidak boleh; tidak ada pilihan lain yang cocok dengan kebutuhan tim.');
+        }
+      });
+    });
+  }
   var jumlahPendek = {};
   o.staf.forEach(function (x) {
     var c = cell[x.nama], run = 0, maxRun = 0, pend = 0;
     for (var i2 = 0; i2 < L; i2++) {
       if (sedangKerja_(c[i2])) { run++; if (run > maxRun) maxRun = run; } else run = 0;
       if (i2 > 0 && grupDari_(c[i2 - 1]) === 'M' && grupDari_(c[i2]) === 'P') warn.push(x.nama + ': Siang lalu Pagi di ' + lab[i2] + ' (dari request/kode tetap).');
-      if (kodePendek(c[i2])) pend++;
+      if (kodePendek(c[i2])) { pend++; if (akhirPekan(i2) && statusKM(x.nama)) warn.push(x.nama + ': jam pendek di akhir pekan/libur (' + lab[i2] + ') dari request/kode tetap.'); }
     }
     if (statusKM(x.nama)) {
       jumlahPendek[x.nama] = pend;
