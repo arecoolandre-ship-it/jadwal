@@ -95,6 +95,8 @@ function doPost(e) {
       if (aksi === 'kuotaSimpan') return out(kuotaSimpan_(req.kuota));
       if (aksi === 'cekJadwal') return out(cekJadwal_(req));
       if (aksi === 'riwayatUbah') return out(riwayatUbah_());
+      if (aksi === 'jadwalAdminDraf') return out(jadwalAdminDraf_(req));
+      if (aksi === 'jadwalAdminKirim') return out(jadwalAdminKirim_(req));
       if (aksi === 'notifDraf') return out(notifDraf_());
       if (aksi === 'notifKirim') return out(notifKirim_());
       if (aksi === 'urungkanUbah') return out(urungkanUbah_(req));
@@ -2602,6 +2604,56 @@ function kirimWAPribadi_(nama, pesan) {
   } catch (e) { return { ok: false, ket: 'gagal kirim: ' + e.message }; }
 }
 
+
+// ----- Kirim jadwal tanggal/rentang pilihan ke WhatsApp ADMIN (format sama dengan pesan harian jam 21) -----
+var MAKS_HARI_KIRIM_ADMIN_ = 14;
+
+function bangunPesanAdmin_(req) {
+  if (typeof parseRows_ !== 'function' || typeof buatPesan_ !== 'function' || typeof cariIndexTanggal_ !== 'function')
+    return { ok: false, msg: 'Fungsi pesan harian (Notifikasi.gs) tidak ditemukan di project ini.' };
+  var re = /^(\d{4})-(\d{2})-(\d{2})$/, a = re.exec(String(req.awal || '')), b = re.exec(String(req.akhir || req.awal || ''));
+  if (!a || !b) return { ok: false, msg: 'Pilih tanggal awal (dan akhir bila lebih dari satu hari).' };
+  var d1 = new Date(Date.UTC(+a[1], +a[2] - 1, +a[3])), d2 = new Date(Date.UTC(+b[1], +b[2] - 1, +b[3]));
+  if (d2 < d1) return { ok: false, msg: 'Tanggal akhir tidak boleh sebelum tanggal awal.' };
+  var n = Math.round((d2 - d1) / 86400000) + 1;
+  if (n > MAKS_HARI_KIRIM_ADMIN_) return { ok: false, msg: 'Maksimal ' + MAKS_HARI_KIRIM_ADMIN_ + ' hari sekali kirim (kamu memilih ' + n + ').' };
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh1 = cariSheet1_(ss);
+  if (!sh1) return { ok: false, msg: 'Jadwal berjalan (Sheet1) tidak ditemukan.' };
+  var data = parseRows_(sh1.getDataRange().getDisplayValues());
+  if (!data) return { ok: false, msg: 'Format Sheet1 tidak dikenali.' };
+  var pesan = [], tidakAda = [];
+  for (var k = 0; k < n; k++) {
+    var dt = new Date(d1.getTime() + k * 86400000), hari = dt.getUTCDate(), bulan = dt.getUTCMonth();
+    var idx = cariIndexTanggal_(data.dates, hari, bulan);
+    var label = ('0' + hari).slice(-2) + '-' + ('0' + (bulan + 1)).slice(-2) + '-' + dt.getUTCFullYear();
+    var selisih = Math.abs(dt.getTime() - Date.now()) / 86400000;
+    if (selisih > 70) { tidakAda.push(label); continue; }   // kolom jadwal tidak memuat tahun: tolak tanggal yang jauh dari hari ini
+    if (idx < 0) { tidakAda.push(label); continue; }
+    pesan.push({ tanggal: label, teks: String(buatPesan_(data, idx)).replace('JADWAL BESOK - FANTASTIC 4', 'JADWAL - FANTASTIC 4') });
+  }
+  return { ok: true, pesan: pesan, tidakAda: tidakAda };
+}
+
+function jadwalAdminDraf_(req) {
+  var r = bangunPesanAdmin_(req);
+  if (!r.ok) return r;
+  if (!r.pesan.length) return { ok: false, msg: 'Tanggal yang dipilih tidak ada di jadwal berjalan (' + r.tidakAda.join(', ') + ').' };
+  return { ok: true, jumlah: r.pesan.length, tidakAda: r.tidakAda, pesan: r.pesan };
+}
+
+function jadwalAdminKirim_(req) {
+  var r = bangunPesanAdmin_(req);
+  if (!r.ok) return r;
+  if (!r.pesan.length) return { ok: false, msg: 'Tanggal yang dipilih tidak ada di jadwal berjalan (' + r.tidakAda.join(', ') + ').' };
+  var terkirim = 0;
+  for (var i = 0; i < r.pesan.length; i++) {
+    var w = kirimWAPribadi_('ADMIN', r.pesan[i].teks);
+    if (!w.ok) return { ok: false, msg: 'Gagal mengirim ke WA admin: ' + w.ket + '.' + (terkirim ? ' ' + terkirim + ' pesan sempat terkirim.' : '') };
+    terkirim++;
+    if (i < r.pesan.length - 1) Utilities.sleep(1500);
+  }
+  return { ok: true, msg: terkirim + ' pesan jadwal terkirim ke WhatsApp admin.' + (r.tidakAda.length ? ' Dilewati (tidak ada di jadwal): ' + r.tidakAda.join(', ') + '.' : ''), terkirim: terkirim };
+}
 
 function tukarAjukan_(req) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();

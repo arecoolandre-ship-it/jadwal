@@ -245,7 +245,7 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 <div id="edWrap" role="dialog" aria-modal="true"><div id="edBox"><h2>Ubah jadwal</h2><div class="sub" id="edInfo"></div><label for="edKode">Kode baru</label><input id="edKode" autocomplete="off" maxlength="40" placeholder="CF, X, AL, DN&gt;FC, CF#FIREDRILL"><div class="edchips" id="edChips"></div><div class="impmsg" id="edMsg"></div><div class="impbtns"><button class="install" id="edBatal">Batal</button><button class="install" id="edSimpan">Simpan</button></div></div></div>
 <div id="impWrap" role="dialog" aria-modal="true" aria-labelledby="impTitle"><div id="impBox"><h2 id="impTitle">Import jadwal dari Excel</h2>
 <label for="impPin">PIN</label><input type="password" id="impPin" autocomplete="off"><button type="button" class="install" id="pinLupa" hidden style="margin-top:6px">Lupakan PIN di perangkat ini</button>
-<div class="imptabs" role="tablist"><button type="button" class="install on" data-t="imp">Import</button><button type="button" class="install" data-t="auto">Jadwal otomatis</button><button type="button" class="install" data-t="libur">Libur</button><button type="button" class="install" data-t="req">Request</button></div>
+<div class="imptabs" role="tablist"><button type="button" class="install on" data-t="imp">Import</button><button type="button" class="install" data-t="auto">Jadwal otomatis</button><button type="button" class="install" data-t="libur">Libur</button><button type="button" class="install" data-t="req">Request</button><button type="button" class="install" data-t="wa">Kirim WA</button></div>
 <div class="imppane" data-p="imp">
 <label for="impFile">Pilih file Excel (.xlsx) untuk dijadikan draf</label><input type="file" id="impFile" accept=".xlsx,.xls">
 <div id="impPrev" hidden><div id="impSummary" class="sub" style="margin-top:12px"></div>
@@ -277,6 +277,15 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 <details id="kuotaDet"><summary>Kuota Off per hari per tim (opsional)</summary><div class="sub">Batas jumlah orang satu tim yang boleh Off atau Cuti di hari yang sama. Kalau sudah penuh, tanggal itu dilewati otomatis saat staff request. Kosongkan untuk hitungan otomatis (jumlah anggota dikurangi kebutuhan shift hari itu). Kode shift tidak kena kuota.</div><div id="kuotaBox" class="rqform"></div><div class="impbtns"><button class="install" id="kuotaMuat">Muat kuota</button><button class="install" id="kuotaSimpan">Simpan kuota</button></div><div class="impmsg" id="impMsg6"></div></details>
 <div class="impbtns"><button class="install" id="rqAdminTab">Lihat daftar request</button><button class="install" id="rqCloseNow">Tutup sekarang</button><button class="install pri" id="rqSave">Aktifkan request</button></div>
 <div class="impmsg" id="impMsg3"></div>
+</div>
+<div class="imppane" data-p="wa" hidden>
+<h3 class="imph">Kirim jadwal ke WhatsApp admin</h3>
+<div class="sub">Pilih satu tanggal atau rentang tanggal dari jadwal berjalan. Pesannya berformat sama dengan pesan harian jam 21, tapi dikirim <b>hanya ke nomor admin</b> (baris ADMIN di tab "Kontak WA"), bukan ke grup. Pesan harian otomatis ke grup tetap berjalan seperti biasa.</div>
+<div class="impbtns" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="flex:1;min-width:130px">Dari tanggal<input type="date" id="waAwal"></label><label style="flex:1;min-width:130px">Sampai tanggal<input type="date" id="waAkhir"></label></div>
+<div class="sub">Kosongkan "sampai tanggal" untuk satu hari saja. Maksimal 14 hari sekali kirim, satu pesan per hari.</div>
+<div class="impbtns"><button class="install" id="waCepatHari" type="button">Hari ini</button><button class="install" id="waCepatBesok" type="button">Besok</button><button class="install" id="waCepat7" type="button">7 hari ke depan</button></div>
+<div class="impbtns"><button class="install" id="waPratinjau" type="button">Pratinjau</button><button class="install pri" id="waKirim" type="button">Kirim ke WA admin</button></div>
+<div class="impmsg" id="impMsgWA" style="white-space:pre-wrap"></div>
 </div>
 <div class="impbtns impfoot"><button class="install" id="impRefresh" disabled>Lihat draf</button><button class="install" id="impCancel">Tutup</button></div></div></div>
 <script>
@@ -925,5 +934,21 @@ edBar('Mengirim…');const j=await impPost({action:'notifKirim',pin:editPin});ed
 const u=el('edUrung').onclick;el('edUrung').onclick=async function(){await u.apply(this,arguments);setTimeout(edNotifHitung,1500)};
 const t=el('edTukar');if(t)t.addEventListener('click',()=>setTimeout(edNotifHitung,3000));
 const tg=el('editToggle')||el('edToggle');if(tg)tg.addEventListener('click',()=>setTimeout(edNotifHitung,2500))})();
+
+/* ----- Kirim jadwal tanggal pilihan ke WA admin ----- */
+(function(){const m=(t,c)=>{const e=el('impMsgWA');e.textContent=t||'';e.className='impmsg'+(c?' '+c:'')};
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)};
+const set=(a,b)=>{el('waAwal').value=iso(a);el('waAkhir').value=b?iso(b):''};
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
+el('waCepatHari').onclick=()=>set(plus(0));el('waCepatBesok').onclick=()=>set(plus(1));el('waCepat7').onclick=()=>set(plus(0),plus(6));
+const body=()=>({pin:el('impPin').value,awal:el('waAwal').value,akhir:el('waAkhir').value||el('waAwal').value});
+el('waPratinjau').onclick=async()=>{if(!impNeed(m))return;if(!el('waAwal').value)return m('Pilih tanggal dulu.','err');m('Menyusun pratinjau…');
+try{const j=await impPost(Object.assign({action:'jadwalAdminDraf'},body()));if(!j.ok)return m(j.msg||'Gagal.','err');
+m(j.jumlah+' pesan akan dikirim'+(j.tidakAda.length?' (dilewati, tidak ada di jadwal: '+j.tidakAda.join(', ')+')':'')+'.\n\n'+j.pesan.map(p=>p.teks).join('\n\n==========\n\n'),'okk')}catch(e){m('Gagal terhubung: '+e.message,'err')}};
+el('waKirim').onclick=async()=>{if(!impNeed(m))return;if(!el('waAwal').value)return m('Pilih tanggal dulu.','err');
+try{const d=await impPost(Object.assign({action:'jadwalAdminDraf'},body()));if(!d.ok)return m(d.msg||'Gagal.','err');
+if(!confirm('Kirim '+d.jumlah+' pesan jadwal ke WhatsApp ADMIN?\n\nTanggal: '+d.pesan.map(p=>p.tanggal).join(', ')+(d.tidakAda.length?'\nDilewati (tidak ada di jadwal): '+d.tidakAda.join(', '):'')))return m('Dibatalkan.');
+m('Mengirim…');const j=await impPost(Object.assign({action:'jadwalAdminKirim'},body()));m(j.msg||'',j.ok?'okk':'err')}catch(e){m('Gagal terhubung: '+e.message,'err')}};
+})();
 </script>
 </body></html>
