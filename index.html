@@ -233,7 +233,7 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 <main><section class="view" id="mineView"><div class="team" id="mine"></div><div class="team" style="margin-top:18px"><h3>Request saya</h3><div id="mineReq"><div class="sub">Pilih nama dulu.</div></div></div><div class="team" style="margin-top:18px"><h3>Tukar shift saya</h3><div id="mineTukar"><div class="sub">Pilih nama dulu.</div></div><div class="impmsg" id="mineMsg"></div></div></section>
 <section class="view active" id="dash"><div class="nav"><button id="prev">‹</button><select id="day"></select><button id="next">›</button></div><div class="hero"><div class="eyebrow"><span class="seal">龍</span>Jadwal shift</div><div id="heroDate"></div><div class="sub" id="heroSub"></div></div><div class="stats" id="stats"></div><div class="teams" id="teams"></div></section><section class="view" id="table"><div class="controls"><div id="teamButtons"></div><div class="search"><input id="search" placeholder="Cari nama…"></div><button class="install" id="editToggle">Mode edit (PIN)</button></div><div class="editbar" id="editBar">MODE EDIT: klik kode di tabel untuk mengubahnya. Perubahan langsung tersimpan ke Sheet1 dan dicatat di tab Riwayat Ubah.<div class="impbtns" style="margin-top:8px"><button class="install" id="edUrung">↶ Urungkan terakhir</button><button class="install" id="edTukar">⇄ Tukar 2 sel</button><button class="install" id="edCek">Cek jadwal</button></div><div style="margin-top:8px"><button class="install" id="edNotif" style="width:100%">📣 Kirim notifikasi ke grup (0)</button></div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:700"><input type="checkbox" id="edWA" checked style="width:auto;margin:0"> Kirim WA langsung untuk Tukar 2 sel</label><div class="impmsg" id="edBarMsg"></div></div><div class="scroll"><table><thead><tr id="headDates"></tr><tr id="headDays"></tr></thead><tbody id="body"></tbody></table></div><div class="empty" id="empty" hidden>Tidak ada nama yang cocok.</div></section><section class="view" id="ppmView"><div class="nav"><button id="ppmPrev" aria-label="Bulan sebelumnya">‹</button><div class="ppmtitle" id="ppmTitle">…</div><button id="ppmNext" aria-label="Bulan berikutnya">›</button></div>
 <div id="ppmAlert"></div><div id="ppmBody"><div class="sub">Memuat…</div></div>
-<div class="sub ppmnote" id="ppmNote">Batas masuk staff PPM: 15 hari per bulan kalender (1–akhir bulan). Dihitung dari kode CF, CG, EF, EG, CK, CL, DN, FP. X (libur) dan AL (cuti) tidak dihitung. Tanggal 1–20 dibaca dari jadwal yang berjalan, tanggal 21 ke atas dari draf periode berikutnya (kotak bergaris putus). Hari yang belum ada jadwalnya dihitung "belum dijadwal".</div>
+<div class="sub ppmnote" id="ppmNote">Batas masuk staff PPM: 15 hari per bulan kalender (1–akhir bulan). Dihitung dari kode CF, CG, EF, EG, CK, CL, DN, FP, CP. X (libur) dan AL (cuti) tidak dihitung. Tanggal 1–20 dibaca dari jadwal yang berjalan, tanggal 21 ke atas dari draf periode berikutnya (kotak bergaris putus). Hari yang belum ada jadwalnya dihitung "belum dijadwal".</div>
 <div class="controls" style="margin-top:12px"><button id="ppmExcel">Unduh Excel</button><button id="ppmTulis">Perbarui tab Rekap di spreadsheet (PIN)</button></div><div class="impmsg" id="ppmMsg"></div></section>
 <section class="view" id="reqView"><div class="team"><h3>Request jadwal</h3><div class="sub" id="rqInfo">Memuat…</div>
 <div class="impmsg err" id="reqLock" hidden></div>
@@ -289,7 +289,7 @@ td.swapsel{outline:4px solid var(--accent)!important;outline-offset:-3px}
 </div>
 <div class="impbtns impfoot"><button class="install" id="impRefresh" disabled>Lihat draf</button><button class="install" id="impCancel">Tutup</button></div></div></div>
 <script>
-const DATA={dates:[],days:[],teams:{}};const KEY='2PACX-1vTuv0DHS_mAjL1WVEmNtH1DouA6AZe5cmd9is5C9vlDuy2uNrv_0W9i87q8ra6u5xOx8RTbqZ6Rf_Oc';const CSV=`https://docs.google.com/spreadsheets/d/e/${KEY}/pub?output=csv`;const INFO={CF:['pagi','06:00–14:00'],CG:['pagi','07:00–15:00'],EF:['pagi','06:00–12:00'],EG:['pagi','07:00–13:00'],CK:['siang','11:00–19:00'],CL:['siang','12:00–20:00'],DN:['malam','14:30–22:30'],FP:['malam','16:30–22:30'],AL:['cuti','Cuti'],X:['off','Libur']};const LABEL={pagi:'Pagi',siang:'Siang',malam:'Malam',cuti:'Cuti',off:'Libur'};const ORDER=['pagi','siang','malam','cuti','off'];const FULL={SENIN:'Senin',SELASA:'Selasa',RABU:'Rabu',KAMIS:'Kamis',JUMAT:'Jumat',SABTU:'Sabtu',MINGGU:'Minggu'};const DAYS=Object.keys(FULL);let index=0,active='ALL';
+const DATA={dates:[],days:[],teams:{}};const KEY='2PACX-1vTuv0DHS_mAjL1WVEmNtH1DouA6AZe5cmd9is5C9vlDuy2uNrv_0W9i87q8ra6u5xOx8RTbqZ6Rf_Oc';const CSV=`https://docs.google.com/spreadsheets/d/e/${KEY}/pub?output=csv`;const INFO={CF:['pagi','06:00–14:00'],CG:['pagi','07:00–15:00'],EF:['pagi','06:00–12:00'],EG:['pagi','07:00–13:00'],CK:['siang','11:00–19:00'],CL:['siang','12:00–20:00'],DN:['malam','14:30–22:30'],FP:['malam','16:30–22:30'],CP:['malam','16:00–24:00'],AL:['cuti','Cuti'],X:['off','Libur']};const LABEL={pagi:'Pagi',siang:'Siang',malam:'Malam',cuti:'Cuti',off:'Libur'};const ORDER=['pagi','siang','malam','cuti','off'];const FULL={SENIN:'Senin',SELASA:'Selasa',RABU:'Rabu',KAMIS:'Kamis',JUMAT:'Jumat',SABTU:'Sabtu',MINGGU:'Minggu'};const DAYS=Object.keys(FULL);let index=0,active='ALL';
 function csv(text){let out=[],r=[],f='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;r.push(f);if(r.some(x=>x.trim()))out.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);out.push(r)}return out}
 function isDayRow(a){return a.some(x=>DAYS.includes(String(x).trim().toUpperCase()))}
 function parse(rows){let dates=null,days=null,teams={},team=null;for(const raw of rows){const a=raw.map(x=>(x||'').trim()),first=a[0]||'',vals=a.filter(Boolean);if(!vals.length)continue;if(/^TIM\s/i.test(first)){team=first;teams[team]={};continue}if(team&&/^NAMA$/i.test(first)){if(!dates)dates=a.slice(1);else if(!days&&isDayRow(a))days=a.slice(1);continue}if(team&&first&&!/^KODE SHIFT$/i.test(first)&&!/^WAKTU$/i.test(first)&&first!=='NAMA')teams[team][first]=a.slice(1)}if(!dates)return null;let n=dates.indexOf('');if(n<0)n=dates.length;while(n&&dates[n-1]==='')n--;dates=dates.slice(0,n);if(!days||days.length!==n){days=Array(n).fill('');}days=days.slice(0,n).map((x,i)=>{let v=String(x||'').trim().toUpperCase();return DAYS.includes(v)?v:''});Object.values(teams).forEach(p=>Object.keys(p).forEach(k=>{p[k]=p[k].slice(0,n);while(p[k].length<n)p[k].push('')}));return{dates,days,teams}}
@@ -494,13 +494,13 @@ ws.getCell(1,1).value='LAPORAN REKAP HARI MASUK STAFF PPM';ws.getCell(1,1).font=
 ws.getCell(2,1).value='Periode: '+j.namaBulan+' '+j.tahun+'  |  Batas masuk: '+maks+' hari per bulan  |  Peringatan kuning mulai '+j.kuning+' hari';ws.getCell(2,1).font={size:11};
 ws.getCell(3,1).value='Total staff PPM: '+list.length+'  |  Batas tercapai/melebihi: '+merah.length+'  |  Hampir batas: '+kun.length+'  |  Aman: '+aman.length+(tanpa?'  |  Belum ada jadwal: '+tanpa:'');ws.getCell(3,1).font={bold:true,size:11};
 ws.getCell(4,1).value='Dibuat: '+p2(now.getDate())+'/'+p2(now.getMonth()+1)+'/'+now.getFullYear()+' '+p2(now.getHours())+':'+p2(now.getMinutes())+' WIB'+(merah.length?'  |  Perlu perhatian: '+merah.map(o=>o.nama+' ('+o.masuk+')').join(', '):'');ws.getCell(4,1).font={size:10,color:{argb:'FF555555'}};
-ws.getCell(5,1).value='Biru = masuk (CF/CG/EF/EG/CK/CL/DN/FP), hijau = cuti (AL), abu = belum dijadwal, X = libur.';ws.getCell(5,1).font={size:9,italic:true,color:{argb:'FF555555'}};
+ws.getCell(5,1).value='Biru = masuk (CF/CG/EF/EG/CK/CL/DN/FP/CP), hijau = cuti (AL), abu = belum dijadwal, X = libur.';ws.getCell(5,1).font={size:9,italic:true,color:{argb:'FF555555'}};
 const hd=['Nama','Tim'];for(let d=1;d<=n;d++)hd.push(d);hd.push('Masuk','Belum dijadwal','Sisa jatah','Status');
 const r6=ws.getRow(6),r7=ws.getRow(7);hd.forEach((v,i)=>{r6.getCell(i+1).value=v});
 for(let d=1;d<=n;d++){const wd=new Date(Date.UTC(j.tahun,j.bulan-1,d)).getUTCDay();r7.getCell(2+d).value=['Min','Sen','Sel','Rab','Kam','Jum','Sab'][wd]}
 [r6,r7].forEach(r=>{for(let c=1;c<=L;c++){const x=r.getCell(c);x.fill=fill('2D3E50');x.font={bold:true,color:{argb:'FFFFFFFF'},size:c>2&&c<=2+n&&r===r7?8:10};x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=brd}});
 for(const c of [1,2,3+n,4+n,5+n,6+n])ws.mergeCells(6,c,7,c);
-const kerja={CF:1,CG:1,EF:1,EG:1,CK:1,CL:1,DN:1,FP:1};
+const kerja={CF:1,CG:1,EF:1,EG:1,CK:1,CL:1,DN:1,FP:1,CP:1};
 list.forEach((o,ri)=>{const r=ws.getRow(8+ri);r.getCell(1).value=o.nama;r.getCell(2).value=o.tim||'';
 for(let i=0;i<n;i++){const k=o.kode[i],c=r.getCell(3+i);c.value=k||'';const b=ppmDasar(k);c.fill=fill(!k?'F3F3F3':kerja[b]?'CFE2FF':b==='AL'?'D9EAD3':'FFFFFF')}
 const lv=o.ada?(o.level==='merah'?'F4B6B6':o.level==='kuning'?'FFE599':'D9EAD3'):'EEEEEE';
@@ -543,7 +543,7 @@ dlMsg('File '+r.fn+' diunduh.','okk')}
 catch(e){dlMsg('Gagal: '+e.message,'err')}finally{el('dlUnduh').disabled=false}};
 // ===== Laporan Excel (ExcelJS) =====
 const LAP_WARNA={pagi:'FFE699',middle:'BDD7EE',siang:'D9C8F0',off:'D9D9D9',cuti:'F8CBAD'};
-const LAP_GRUP={CF:'pagi',CG:'pagi',EF:'pagi',EG:'pagi',CK:'middle',CL:'middle',DN:'siang',FP:'siang',X:'off',AL:'cuti'};
+const LAP_GRUP={CF:'pagi',CG:'pagi',EF:'pagi',EG:'pagi',CK:'middle',CL:'middle',DN:'siang',FP:'siang',CP:'siang',X:'off',AL:'cuti'};
 const LAP_NAMA={pagi:'Pagi',middle:'Middle',siang:'Siang',off:'Off (libur)',cuti:'Cuti'};
 const LAP_PENDEK=['EF','EG','FP'];
 function lapKode(v){let t=String(v||'').toUpperCase().trim();let i=t.indexOf('#');if(i>=0)t=t.slice(0,i);i=t.indexOf('>');if(i>=0)t=t.slice(0,i);return t}
@@ -577,7 +577,7 @@ const v=['','Subtotal '+t.replace(/^TIM\s+/i,''),'',sub.pagi,sub.middle,sub.sian
 v.forEach((x,i)=>{const c=rk.getCell(r,i+1);c.value=x;lapSel(c,{kiri:i===1,bold:true,warna:'FFF0B8'})});r++});
 const v=['','TOTAL SEMUA TIM','',tot.pagi,tot.middle,tot.siang,tot.masuk,tot.off,tot.cuti,tot.pendek];
 v.forEach((x,i)=>{const c=rk.getCell(r,i+1);c.value=x;lapSel(c,{kiri:i===1,bold:true,warna:'111A4A',warnaFont:'FFFFFFFF'})});r+=2;
-rk.getCell(r,1).value='Pagi = CF/CG/EF/EG · Middle = CK/CL · Siang = DN/FP · Jam pendek = EF/EG/FP (dihitung juga sebagai masuk). Kode backup (mis. DN>FC) dihitung sesuai kode dasarnya.';rk.getCell(r,1).font={size:9,italic:true};
+rk.getCell(r,1).value='Pagi = CF/CG/EF/EG · Middle = CK/CL · Siang = DN/FP/CP · Jam pendek = EF/EG/FP (dihitung juga sebagai masuk). Kode backup (mis. DN>FC) dihitung sesuai kode dasarnya.';rk.getCell(r,1).font={size:9,italic:true};
 rk.views=[{state:'frozen',ySplit:hr}];rk.pageSetup.printTitlesRow=hr+':'+hr;
 // --- Satu sheet per tim ---
 sheets.forEach(({t,nama})=>{const ws=wb.addWorksheet(nama,{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.3,footer:.3}}});
@@ -603,7 +603,7 @@ async function tulisLaporan(ExcelJS,j,INFO,pref,judul){const wb=bangunLaporan(Ex
 
 // ===== Edit jadwal langsung =====
 let editOn=false,editPin='',edCell=null,swapOn=false,swapA=null;const pendingEdit={};
-const KODE_CEPAT=['CF','CG','EF','EG','CK','CL','DN','FP','X','AL'];
+const KODE_CEPAT=['CF','CG','EF','EG','CK','CL','DN','FP','CP','X','AL'];
 function reapplyEdits(){const now=Date.now();Object.keys(pendingEdit).forEach(k=>{const e=pendingEdit[k];const p=DATA.teams[e.t];const arr=p&&p[e.n];
 if(now-e.ts>600000||!arr||DATA.dates[e.i]!==e.tgl){delete pendingEdit[k];return}
 if(arr[e.i]===e.kode)delete pendingEdit[k];else arr[e.i]=e.kode})}

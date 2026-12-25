@@ -851,7 +851,7 @@ function batalRequest_(no) {
 var PPM_NAMA_DEFAULT_ = ['ARKA', 'BAHRI', 'ZAHRA', 'NAZRIL', 'ATIN', 'BOY', 'WYNDI', 'MULAN', 'VIGO', 'DILA', 'JINGGA'];
 var PPM_MAKS_ = 15;       // batas hari masuk per bulan
 var PPM_KUNING_ = 13;     // mulai peringatan kuning
-var PPM_KODE_KERJA_ = { CF: 1, CG: 1, EF: 1, EG: 1, CK: 1, CL: 1, DN: 1, FP: 1 };
+var PPM_KODE_KERJA_ = { CF: 1, CG: 1, EF: 1, EG: 1, CK: 1, CL: 1, DN: 1, FP: 1, CP: 1 };
 var NAMA_REKAP_PPM_ = 'Rekap PPM';
 var NAMA_BULAN_ID_ = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -1069,7 +1069,7 @@ var STATUS_SEED_ = {
   BOY: 'PPM', WYNDI: 'PPM', MULAN: 'PPM', ALINTA: 'PKL',
   ASHILA: 'KONTRAK', VIGO: 'PPM', DILA: 'PPM', GEISYA: 'PKL', ALFARIDA: 'MAGANG'
 };
-var GRUP_KODE_ = { CF: 'P', CG: 'P', EF: 'P', EG: 'P', CK: 'S', CL: 'S', DN: 'M', FP: 'M' };
+var GRUP_KODE_ = { CF: 'P', CG: 'P', EF: 'P', EG: 'P', CK: 'S', CL: 'S', DN: 'M', FP: 'M', CP: 'M' };
 var KODE_GRUP_DEFAULT_ = { P: 'CF', S: 'CK', M: 'DN' };
 var PKL_MAKS_BULAN_ = 12;
 var PKL_KODE_BOLEH_ = { CF: 1, CG: 1, CK: 1 };   // PKL hanya CF, CG, CK (tanpa jam pendek)
@@ -1165,7 +1165,7 @@ function labelKeBulanTgl_(label) {
 }
 
 // ----- Tab "Kebutuhan Shift": jumlah orang per shift tiap tim (bisa diubah di Sheet) -----
-// Pagi = CF/CG/EF/EG, Middle = CK/CL, Siang = DN/FP. Akhir pekan = Sabtu dan Minggu.
+// Pagi = CF/CG/EF/EG, Middle = CK/CL, Siang = DN/FP/CP. Akhir pekan = Sabtu dan Minggu.
 var NAMA_KEBUTUHAN_ = 'Kebutuhan Shift';
 var KEBUTUHAN_SEED_ = [
   ['FC', 'BIASA', 2, 0, 2, '', '', '', ''],
